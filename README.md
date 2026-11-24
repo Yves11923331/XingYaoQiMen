@@ -240,7 +240,7 @@ python3 build_xingyao.py
 ```bash
 # 七道构建门禁（python3 app/build_xingyao.py 第 0 步自动跑，任何一道红就中止）
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_css.js        # 类名/版本锚点
-NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_chuanxing.js  # 串星页面层：375 过
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_chuanxing.js  # 串星页面层：376 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_cx_engine.js  # 串星引擎：253 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_cxhelp.js     # 读法正文
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_license.js    # 开源声明 + 许可随包：57 过
@@ -248,9 +248,9 @@ NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_truesolar.js  # 真太�
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_mu.js         # 墓星判定：38 过
 
 # 无头浏览器真点一遍（加载 → 起盘 → 下一时辰 → 串星课弹层）
-NODE_PATH=/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules \
+NODE_PATH=/root/.dsh/profiles/web/node_modules \
   node 校验/_probe_runtime.js          # 测 web/ 源码
-NODE_PATH=/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules \
+NODE_PATH=/root/.dsh/profiles/web/node_modules \
   node 校验/_probe_runtime.js apk      # 测 app/out 最新包
 ```
 

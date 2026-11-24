@@ -1,6 +1,23 @@
 'use strict';
 const { chromium } = require('playwright-core');
-const EXE = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux-arm64/chrome-headless-shell';
+const fs = require('fs'), path = require('path');
+// 浏览器目录名带版本号（chromium_headless_shell-<rev>），DSH 升级后会变。
+// 因此不写死 1243：可用 T7EXE 指定，否则自动取已安装的最高版本。
+const _BASE = '/root/.cache/ms-playwright';
+function _findExe() {
+  if (process.env.T7EXE) return process.env.T7EXE;
+  try {
+    const dirs = fs.readdirSync(_BASE)
+      .filter(d => d.indexOf('chromium_headless_shell-') === 0)
+      .sort((a, b) => parseInt(b.split('-').pop(), 10) - parseInt(a.split('-').pop(), 10));
+    for (const d of dirs) {
+      const p = path.join(_BASE, d, 'chrome-headless-shell-linux-arm64', 'chrome-headless-shell');
+      if (fs.existsSync(p)) return p;
+    }
+  } catch (e) {}
+  return path.join(_BASE, 'chromium_headless_shell-1243', 'chrome-headless-shell-linux-arm64', 'chrome-headless-shell');
+}
+const EXE = _findExe();
 const URL_ = process.env.T7URL || 'http://127.0.0.1:8799/';
 let pass = 0, fail = 0; const fails = [];
 const ok = (c, m) => { if (c) { pass++; } else { fail++; fails.push(m); console.log('  ✗ ' + m); } };

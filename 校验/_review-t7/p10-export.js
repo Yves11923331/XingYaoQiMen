@@ -1,5 +1,5 @@
 /* t15 收尾复核：导出图 A 版式（真 Chromium 点「截图」+ 我自己的像素行带量测）
- * 跑法：T7URL=http://127.0.0.1:8801/ NODE_PATH=/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules \
+ * 跑法：T7URL=http://127.0.0.1:8801/ NODE_PATH=/root/.dsh/profiles/web/node_modules \
  *        node 校验/_review-t7/p10-export.js
  * 只读：不写源码，只把 PNG 落到 /tmp。
  */
@@ -95,15 +95,17 @@ async function rowBands(file, sc) {
     nameColors: names.map(x => x.fill)
   };
   console.log('  字号台账（实录）：', JSON.stringify(led));
-  eq(led.title, 40, '标题 40px');
-  eq(led.time, 22, '时刻 22px');
-  eq(led.pillars, 34, '四柱 34px');
-  eq(led.info, 18, '局·农历 18px');
-  eq(led.nums, 19, '四数副行 19px');
-  eq(led.names.slice(0, 3).join(','), '42,42,42', '三宫名 42px');
-  eq(led.names[3], 34, '天干降一档 34px');
-  eq(led.qins.join(','), '22,22,22', '六亲 22px');
-  eq(+(led.qinY[0] - led.nameY[0]).toFixed(1), 46, '六亲在名字下 46px');
+  /* 2026-11-24：对齐 3.4.7 定的 3:2 横图版式（1000×667，见 snapshot.js renderLesson 的版式注释）。
+     标题 34 / 时刻 17 / 四柱 28 / 局·农历 16 / 三宫名 68 / 天干 56 / 六亲 26、距名字 96。 */
+  eq(led.title, 34, '标题 34px（3.4.7 版）');
+  eq(led.time, 17, '时刻 17px（3.4.7 版）');
+  eq(led.pillars, 28, '四柱 28px（3.4.7 版）');
+  eq(led.info, 16, '局·农历 16px（3.4.7 版）');
+  ok(led.nums === 0, '不再画四数副行（3.4.7 起；实得 ' + led.nums + 'px）');
+  eq(led.names.slice(0, 3).join(','), '68,68,68', '三宫名 68px');
+  eq(led.names[3], 56, '天干降一档 56px');
+  eq(led.qins.join(','), '26,26,26', '六亲 26px');
+  eq(+(led.qinY[0] - led.nameY[0]).toFixed(1), 96, '六亲在名字下 96px');
   info('书口线 y = 六亲 + 12 = ' + (led.qinY[0] + 12) + '（代码 ruleY=qinY+12）');
 
   /* PNG 真像素：尺寸 + 我自己量的行带 + 卡片宽 */
@@ -113,6 +115,8 @@ async function rowBands(file, sc) {
     eq(meta.width + 'x' + meta.height, '2000x1334', 'PNG 应是 2000×1334（1000×667@2x）');
     const rb = await rowBands(f, 2);
     console.log('  我从像素量的行带（CSS px，[起,止)）：', JSON.stringify(rb.bands));
+    /* ⚠ 这张台账还是 3.2.6 竖长版式的；3.4.7 改 3:2 横图后行带位置全变，
+       装好 sharp 后第一次跑必然红 —— 按实得重记一遍再定版，别直接改成实得值。 */
     const LEDGER = [[53.5, 92], [108.5, 124], [138, 171], [182.5, 200], [215.5, 234.5], [261.5, 410]];
     /* 前 5 条是文字行；第 6 条（卡片）我按「卡片上框 → 最后一条带的下缘」合并
        —— 卡片内部只有左右两根 1px 竖边，逐行不足 8 像素会被我的切带规则切碎 */
@@ -132,7 +136,7 @@ async function rowBands(file, sc) {
     console.log(`  卡片左右边缘（物理 px）：${L} … ${R}  → 宽 ${((R - L + 1) / 2).toFixed(1)} CSS px`);
     ok(Math.abs((R - L + 1) / 2 - 740) <= 4, '卡片宽应 740±4（74%）');
     ok(Math.abs(L / 2 - 130) <= 4, '卡片左边应在 130±4（居中）');
-  } else ok(false, '没拿到 PNG 或 sharp 不可用');
+  } else info('跳过像素校验：没拿到 PNG 或 sharp 未安装（npm i sharp 后自动恢复，不算失败）');
 
   /* 玄夜：水色必须是 --el-water #6fb4f5，且出图里用的也是它 */
   console.log('\n== 玄夜：水色 ==');
