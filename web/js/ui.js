@@ -3325,39 +3325,85 @@
       if (state.chart) renderChart();
       toast('四柱：' + (S.settings.sizhu ? '简洁（五行色字）' : '默认'));
     });
-    /* 插件列表：遍历 Plugins.list() 动态生成卡片 + 开关（2026-10-25 起真插件）。
-       一个插件一张卡（标题 + 开关 + 说明 + 小注）；开关即时生效并重排盘面/导出图。
+    /* 插件列表：遍历 Plugins.list() 动态生成清单（2026-12-03 改版）。
+       一行一个插件：名字 + 一句话 + 边角提示 + 「开/关」拨杆；点名字/摘要展开「释义 / 注」。
        插件本体在 web/plugins/*.js，契约见 web/plugins/README.md —— 这里不写死任何插件名。
-       desc/note 是 HTML（插件作者可写 <b> 等），name 走 esc 防注入。 */
+       name/brief/caveat 是纯文本，走 esc；desc/note 仍是 HTML（插件作者可写 <b> 等）。 */
+    function pkPlain(s) {
+      return String(s || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function pkBrief(m) {
+      if (m.brief) return String(m.brief).trim();
+      var t = pkPlain(m.desc), cut = t.split(/[。；;]/)[0] || t;
+      return cut.length > 38 ? cut.slice(0, 38) + '…' : cut;
+    }
+    function renderPluginSum() {
+      var box = $('pluginSum');
+      if (!box) return;
+      var all = Plugins.list(), on = 0;
+      all.forEach(function (m) { if (Plugins.enabled(m.id)) on++; });
+      box.innerHTML = '已开 <b>' + on + '</b> / ' + all.length;
+    }
     function renderPluginList() {
       var host = $('pluginList');
       if (!host) return;
       var list = Plugins.list();
+      if (!list.length) {
+        host.innerHTML = '<div class="pk-empty">暂无插件</div>';
+        renderPluginSum();
+        return;
+      }
       host.innerHTML = list.map(function (m) {
-        return '<div class="pk-card">' +
-          '<div class="pk-head"><b>' + esc(m.name) + '</b>' +
-          '<div class="seg" id="segPlugin_' + m.id + '"><button data-v="1">开启</button><button data-v="0">关闭</button></div></div>' +
-          (m.desc ? '<p class="pk-body">' + m.desc + '</p>' : '') +
-          (m.note ? '<p class="pk-note">' + m.note + '</p>' : '') +
+        var on = Plugins.enabled(m.id), brief = pkBrief(m);
+        var dId = 'pk-d-' + String(m.id == null ? '' : m.id);
+        return '<div class="pk-row' + (on ? ' is-on' : '') + '" data-pk="' + esc(m.id) + '">' +
+          '<button class="pk-hit" type="button" aria-expanded="false" aria-controls="' + esc(dId) + '">' +
+            '<span class="pk-name">' + esc(m.name) + '<i class="pk-caret" aria-hidden="true"></i></span>' +
+            (brief ? '<span class="pk-brief">' + esc(brief) + '</span>' : '') +
+            (m.caveat ? '<span class="pk-caveat">' + esc(m.caveat) + '</span>' : '') +
+          '</button>' +
+          '<div class="pk-act">' +
+            '<span class="pk-state" aria-hidden="true">' + (on ? '开' : '关') + '</span>' +
+            '<button class="pk-sw" type="button" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(m.name) + '">' +
+              '<span class="pk-track"><span class="pk-knob"></span></span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="pk-detail" id="' + esc(dId) + '" hidden>' +
+            (m.desc ? '<span class="pk-k">释义</span><p class="pk-p">' + m.desc + '</p>' : '') +
+            (m.note ? '<p class="pk-n"><b class="pk-nb">注</b>' + m.note + '</p>' : '') +
+          '</div>' +
           '</div>';
       }).join('');
-      list.forEach(function (m) {
-        var seg = $('segPlugin_' + m.id);
-        if (!seg) return;
-        setSeg(seg, Plugins.enabled(m.id) ? '1' : '0');
-        seg.addEventListener('click', function (e) {
-          var b = e.target.closest('button'); if (!b) return;
+      Array.prototype.forEach.call(host.querySelectorAll('.pk-row'), function (row) {
+        var m = Plugins.byId(row.getAttribute('data-pk'));
+        if (!m) return;
+        var hit = row.querySelector('.pk-hit');
+        var sw = row.querySelector('.pk-sw');
+        var det = row.querySelector('.pk-detail');
+        var st = row.querySelector('.pk-state');
+        hit.addEventListener('click', function () {
+          var open = hit.getAttribute('aria-expanded') === 'true';
+          hit.setAttribute('aria-expanded', open ? 'false' : 'true');
+          row.classList.toggle('open', !open);
+          det.hidden = open;
+        });
+        sw.addEventListener('click', function () {
+          var next = sw.getAttribute('aria-checked') !== 'true';
           S.settings.plugins = S.settings.plugins || {};
-          S.settings.plugins[m.id] = b.dataset.v === '0' ? 0 : 1;
+          S.settings.plugins[m.id] = next ? 1 : 0;
           S.saveSettings();
-          setSeg(seg, b.dataset.v);
+          sw.setAttribute('aria-checked', next ? 'true' : 'false');
+          st.textContent = next ? '开' : '关';
+          row.classList.toggle('is-on', next);
+          renderPluginSum();
           /* 开关变化：重排盘面（紫微独占会抵星曜 / 让其他插件让位，placeStars 已判 anyExclusive）。
              再走一遍 applyLayers —— 「日月年家」这类带能力标志的插件靠它把四层切换放出来 / 收回去。 */
           if (state.chart) { placeStars(); renderPan(); renderChart(); }
           applyLayers();
-          toast(m.name + '：' + (Plugins.enabled(m.id) ? '已开启' : '已关闭'));
+          toast(m.name + '：' + (next ? '已开启' : '已关闭'));
         });
       });
+      renderPluginSum();
     }
     renderPluginList();
     /* 真太阳时（2026-10-21）：默认关；开了四层与串星都按观测点经度 + 均时差换算 */

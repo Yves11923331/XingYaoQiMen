@@ -334,8 +334,90 @@ function target() {
     }
   }, '阴盘印章几何');
 
+  /* 插件页（2026-12-03 改版）：清单行 / 拨杆 / 计数 / 展开 / 存档键 五件事 */
+  await step(async () => {
+    await page.evaluate(() => {
+      ['sheet', 'cxPop', 'cxPopMask'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('on');
+      });
+      document.querySelector('.tabbar button[data-view="set"]').click();
+    });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('#setChips button[data-g="plugin"]').click());
+    await page.waitForTimeout(250);
+    const p0 = await page.evaluate(() => {
+      const list = document.getElementById('pluginList');
+      const rows = [...list.querySelectorAll('.pk-row')];
+      const sw = [...list.querySelectorAll('.pk-sw')];
+      return {
+        rows: rows.length,
+        sw: sw.length,
+        roles: sw.filter(x => x.getAttribute('role') === 'switch').length,
+        old: list.querySelectorAll('.pk-card').length,
+        sum: (document.getElementById('pluginSum') || {}).textContent || '',
+        hiddenState: rows.filter(r => (r.querySelector('.pk-state') || {}).getAttribute('aria-hidden') !== 'true').length,
+        checked: sw.map(x => x.getAttribute('aria-checked'))
+      };
+    });
+    if (p0.rows !== 5) bad.push('插件页应有 5 行，实得 ' + p0.rows);
+    if (p0.sw !== 5 || p0.roles !== 5) bad.push('插件页应有 5 个 role=switch 拨杆，实得 ' + p0.sw + '/' + p0.roles);
+    if (p0.old) bad.push('旧 .pk-card 没清干净：' + p0.old);
+    if (!/^已开\s+\d+\s*\/\s*5$/.test(p0.sum.trim())) bad.push('插件页计数格式不对：' + p0.sum);
+    if (p0.hiddenState) bad.push('开/关状态字应 aria-hidden，实得 ' + p0.hiddenState + ' 行未隐藏');
+
+    const before = await page.evaluate(() => {
+      const row = document.querySelector('#pluginList .pk-row[data-pk="layers"]');
+      return { checked: row.querySelector('.pk-sw').getAttribute('aria-checked'), sum: document.getElementById('pluginSum').textContent };
+    });
+    await page.locator('#pluginList .pk-row[data-pk="layers"] .pk-sw').click();
+    await page.waitForTimeout(450);
+    const after = await page.evaluate(() => {
+      const row = document.querySelector('#pluginList .pk-row[data-pk="layers"]');
+      const saved = JSON.parse(localStorage.getItem('xymq.set.v1') || '{}').plugins || {};
+      return {
+        checked: row.querySelector('.pk-sw').getAttribute('aria-checked'),
+        on: row.classList.contains('is-on'),
+        sum: document.getElementById('pluginSum').textContent,
+        saved: saved.layers
+      };
+    });
+    const flipped = before.checked !== after.checked;
+    if (!flipped) bad.push('点拨杆后 aria-checked 没有变化');
+    if (after.on !== (after.checked === 'true')) bad.push('拨杆状态与行 is-on 不一致');
+    if (before.sum === after.sum) bad.push('点拨杆后「已开 n / 5」没有更新');
+    const want = after.checked === 'true' ? 1 : 0;
+    if (after.saved !== want) bad.push('拨杆没有写进 settings.plugins.layers（实得 ' + after.saved + '）');
+
+    /* 展开：点名/摘要区，aria-expanded 与 hidden 同步 */
+    await page.locator('#pluginList .pk-row[data-pk="sxm"] .pk-hit').click();
+    await page.waitForTimeout(220);
+    const ex = await page.evaluate(() => {
+      const row = document.querySelector('#pluginList .pk-row[data-pk="sxm"]');
+      return {
+        aria: row.querySelector('.pk-hit').getAttribute('aria-expanded'),
+        hidden: row.querySelector('.pk-detail').hidden,
+        caret: row.classList.contains('open'),
+        font: getComputedStyle(row.querySelector('.pk-name')).fontFamily
+      };
+    });
+    if (ex.aria !== 'true' || ex.hidden || !ex.caret) bad.push('点名字没有展开「释义 / 注」');
+    if (!/QM Serif/.test(ex.font)) bad.push('插件名没有走 QM Serif：' + ex.font);
+    await page.locator('#pluginList .pk-row[data-pk="sxm"] .pk-hit').click();
+    await page.waitForTimeout(180);
+
+    /* 还原拨杆，避免污染后续（本次探针只跑一轮，但保持幂等） */
+    await page.locator('#pluginList .pk-row[data-pk="layers"] .pk-sw').click();
+    await page.waitForTimeout(300);
+    const restored = await page.evaluate(() => {
+      const row = document.querySelector('#pluginList .pk-row[data-pk="layers"]');
+      return row.querySelector('.pk-sw').getAttribute('aria-checked');
+    });
+    if (restored !== before.checked) bad.push('插件拨杆还原失败：' + restored + ' ≠ ' + before.checked);
+  }, '插件页清单/拨杆/展开');
+
   if (errs.length) bad.push('运行期报错 → ' + errs.join(' | '));
   await browser.close();
   if (bad.length) { console.log('✗ 探针未过：'); bad.forEach(x => console.log('   - ' + x)); process.exit(1); }
-  console.log('✓ 运行时探针全过（加载 / 起盘 / 下一时辰 / 串星课弹窗 / 串星三档与口径勾选 / 对齐尺寸阴影 / 阴盘印章）');
+  console.log('✓ 运行时探针全过（加载 / 起盘 / 下一时辰 / 串星课弹窗 / 串星三档与口径勾选 / 对齐尺寸阴影 / 阴盘印章 / 插件页清单·拨杆·展开）');
 })();

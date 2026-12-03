@@ -6,19 +6,29 @@
 
 [![Build APK](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml/badge.svg)](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-3.4.8-orange)
+![Version](https://img.shields.io/badge/version-3.4.9-orange)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(minSdk%2029)-blue)
+
+> 接手 / AI 开发：先看 [项目地图](项目地图.md) —— 任务 → 文件索引，按需读 1–3 个文件，不要全量扫描。
 
 ## 下载
 
-最新版 **3.4.8（253）**，已签名、可直接覆盖安装：
+最新版 **3.4.9（254）**，已签名、可直接覆盖安装：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| [`dist/星曜奇门-3.4.8.apk`](dist/星曜奇门-3.4.8.apk) | 807409 bytes | `2240f788635c326cf3c34b907f8b2a387f9cf8156ec2c454a7eaf57939413c24` |
+| [`dist/星曜奇门-3.4.9.apk`](dist/星曜奇门-3.4.9.apk) | 807409 bytes | `d996b68c76708a32d101ac34c308b3a2fbc3e870007e5972c013d9cee204e686` |
 
 > 包名 `com.momen.xingyaoqimen`，minSdk 29（Android 10+）。
 > 自行构建见文末「构建」；签名密钥不入库，按说明自备即可。
+
+## 3.4.9 主要变化
+
+- **插件页改版**：五张等重卡片收成一册清单——名字 / 一句话 / 边角提示 / 描金拨杆；页高 1243 → 729px，5 项全在首屏。点名字展开「释义 / 注」，默认折叠。
+- **状态一眼可读**：已开行左侧 2px 金线 + 描金拨杆；「开 / 关」字保留；页首显示「已开 n / 5」。
+- **补「尺」「浑」字形**：两个字原本不在 QM Serif 子集里，插件名会回退系统宋体；现补进业务字表（971 → 973 字），五个插件名全部内嵌宋体。
+- **文案校正**：虚实法旧注「不入阴盘」改为「阴盘同样按纳支判断」；浑仪去掉内部交付话术。
+- 本版 versionCode 为 254，可直接覆盖安装。
 
 ## 3.4.8 主要变化
 

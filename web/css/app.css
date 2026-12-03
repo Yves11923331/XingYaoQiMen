@@ -1361,28 +1361,116 @@ html.bg-custom select { background: color-mix(in srgb, var(--bg-2) 76%, transpar
 .grid2 > .g .seg button.on { background: var(--accent-bg); border-color: var(--accent-line); color: var(--accent); }
 .grid2 + .fhint { margin-top: 8px; }
 
-/* 插件页（2026-10-21）：一个插件一张卡 —— 标题 + 开关 + 说明。
-   卡片形制沿用排法里 .g 的双层发丝框（外 1px + 3px 空隙 + 内 1px），视觉与设置页其余部分一致。 */
-.pk-card {
-  position: relative; margin: 8px 14px 0; padding: 12px 13px 13px;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+/* 插件页（2026-12-03 改版）：一册清单，不是五张卡。
+   一行一个插件：名字 + 一句话 + 边角提示 + 「开/关」拨杆；点名字/摘要展开「释义 / 注」。
+   已开行只靠左侧 2px 描金书脊 + 描金拨杆，不铺整行底色（避免像选中项）。
+   四套主题共用 --line / --ink / --accent，不写死颜色。 */
+#pluginSum b { color: var(--accent); font-weight: 700; }
+.pk-lede {
+  margin: 2px 14px 10px; font-size: 11px; line-height: 1.75;
+  color: var(--ink-3); letter-spacing: .01em;
 }
-.pk-card::before {
-  content: ""; position: absolute; inset: 3px; pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--accent-line) 27%, transparent); border-radius: 11px;
+.pk-list { margin: 0 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pk-row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px; padding: 14px 14px 14px 16px;
+  border-bottom: 1px solid var(--line-2);
 }
-.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
-.pk-head > b { font-size: 13.5px; letter-spacing: .08em; color: var(--ink); }
-.pk-head .seg { display: flex; width: 122px; }
-.pk-head .seg button {
-  flex: 1; min-width: 0; padding: 6px 2px; border-radius: 8px;
-  font-size: 11.5px; font-weight: 600; white-space: nowrap;
-  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-3);
+.pk-row:last-child { border-bottom: 0; }
+.pk-row::before {
+  content: ""; position: absolute; left: 0; top: 15px; width: 2px; height: 32px;
+  border-radius: 2px; background: transparent; transition: background .18s ease;
 }
-.pk-head .seg button.on { background: var(--accent-bg); border-color: var(--accent-line); color: var(--accent); }
-.pk-body { font-size: 12.5px; line-height: 1.85; color: var(--ink-2); }
-.pk-note { margin-top: 8px; font-size: 11px; line-height: 1.75; color: var(--ink-3); }
-.pk-note b { color: var(--ink-2); font-weight: 700; }
+.pk-row.is-on::before { background: var(--accent); }
+.pk-hit {
+  display: block; width: 100%; padding: 0; margin: 0; text-align: left;
+  background: none; border: 0; color: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pk-hit:focus-visible { outline: 1px solid var(--accent-line); outline-offset: 4px; border-radius: 4px; }
+.pk-name {
+  display: block; font-family: "QM Serif", "Songti SC", "Noto Serif CJK SC", serif;
+  font-size: 15.5px; font-weight: 600; letter-spacing: .13em; line-height: 1.45;
+  color: var(--ink);
+}
+.pk-row:not(.is-on) .pk-name { color: var(--ink-2); }
+.pk-caret {
+  display: inline-block; width: 6px; height: 6px; margin-left: 8px;
+  border-right: 1px solid var(--ink-3); border-bottom: 1px solid var(--ink-3);
+  transform: rotate(45deg) translateY(-1px); transform-origin: center;
+  opacity: .85; transition: transform .18s ease;
+}
+.pk-row.open .pk-caret { transform: rotate(225deg) translateY(-1px); }
+.pk-brief {
+  display: block; margin-top: 5px; font-size: 12px; line-height: 1.7;
+  color: var(--ink-2); letter-spacing: .01em;
+}
+.pk-row:not(.is-on) .pk-brief { color: var(--ink-3); }
+.pk-caveat {
+  display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.6;
+  color: var(--ink-3); letter-spacing: .03em;
+}
+.pk-caveat::before {
+  content: ""; display: inline-block; width: 3px; height: 3px; margin-right: 6px;
+  border-radius: 50%; background: currentColor; vertical-align: 2px; opacity: .7;
+}
+.pk-act { display: flex; align-items: center; gap: 7px; align-self: center; margin: 0 -2px 0 0; }
+.pk-state {
+  min-width: 11px; text-align: right; font-size: 9.5px; letter-spacing: .14em;
+  color: var(--ink-3); transition: color .18s;
+}
+.pk-row.is-on .pk-state { color: var(--accent); }
+.pk-sw {
+  width: 44px; height: 44px; padding: 0; display: flex; align-items: center;
+  justify-content: center; background: none; border: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none;
+}
+.pk-sw:focus-visible { outline: 1px solid var(--accent-line); outline-offset: 1px; border-radius: 22px; }
+.pk-track {
+  position: relative; display: block; width: 40px; height: 22px; border-radius: 11px;
+  border: 1px solid var(--line); background: var(--surface-2);
+  transition: border-color .18s, background .18s;
+}
+.pk-knob {
+  position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--ink-3);
+  transition: left .18s cubic-bezier(.22, 1, .36, 1), background .18s, box-shadow .18s;
+}
+.pk-sw[aria-checked="true"] .pk-track { border-color: var(--accent-line); background: var(--accent-bg); }
+.pk-sw[aria-checked="true"] .pk-knob {
+  left: 20px; background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.pk-detail {
+  grid-column: 1 / -1; margin-top: 10px; padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  animation: pkIn .2s cubic-bezier(.22, 1, .36, 1) both;
+}
+.pk-detail[hidden] { display: none; }
+@keyframes pkIn { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
+.pk-k {
+  display: block; margin: 12px 0 4px; font-size: 9px; line-height: 1.4;
+  letter-spacing: .22em; font-weight: 700; color: var(--accent);
+}
+.pk-k:first-child { margin-top: 0; }
+.pk-p { margin: 0; font-size: 12.5px; line-height: 1.9; color: var(--ink-2); }
+.pk-p b { color: var(--ink); font-weight: 700; }
+.pk-n {
+  margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line-2);
+  font-size: 11px; line-height: 1.8; color: var(--ink-3);
+}
+.pk-nb { margin-right: 8px; color: var(--ink-2); font-weight: 700; letter-spacing: .08em; }
+.pk-foot {
+  margin: 12px 14px 0; font-size: 10.5px; line-height: 1.8;
+  color: var(--ink-3); letter-spacing: .02em;
+}
+.pk-empty {
+  margin: 0 14px; padding: 30px 0; text-align: center; font-size: 12px;
+  color: var(--ink-3); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-row::before, .pk-caret, .pk-state, .pk-track, .pk-knob, .pk-detail { transition: none; animation: none; }
+}
 
 /* 设置里的小提示符号：点开弹一段说明（"显示星曜"那一栏用） */
 .infobtn {

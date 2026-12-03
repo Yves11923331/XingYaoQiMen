@@ -11,7 +11,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 用了什么 | `web/fonts/qm-serif.woff2` —— 从 Android 自带 **Noto Serif CJK SC** 按 101 字裁出的子集，改名「QM Serif」（子集脚本 `app/make_font.py`） |
+| 用了什么 | `web/fonts/qm-serif.woff2` —— 从 Android 自带 **Noto Serif CJK SC** 按业务字表裁出的子集，改名「QM Serif」（子集脚本 `app/make_font.py`） |
 | 为什么必须 | **我们分发的是字体文件本身**（派生 subset）。OFL 的义务跟"抄没抄代码"无关：只要再分发字体，就得随附许可证、保留版权行，且不得使用保留字体名（`Source` / `Noto` 都不作字体名，故改名 QM Serif） |
 | 依据 | SIL OFL 1.1 —— 条件 2（随附版权声明与许可证）＋ 条件 3（保留名） |
 | 全文 | [`OFL-1.1.txt`](OFL-1.1.txt)（同一份也内联进 `licenses.js`，App 内可点开看） |

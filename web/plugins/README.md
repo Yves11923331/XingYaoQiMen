@@ -11,9 +11,11 @@
 ```js
 Plugins.register({
   id: 'hello',          // 唯一英文 id，也是开关键（settings.plugins.hello）
-  name: '示例',          // 设置页卡片标题
-  desc: '卡片正文（说明这个插件干嘛）',
-  note: '卡片小注（可选，次要说明）',
+  name: '示例',          // 设置页列表标题
+  brief: '一句话说明（列表默认显示，可选）',
+  caveat: '边角提示（可选，一行以内）',
+  desc: '展开后的正文（说明这个插件干嘛）',
+  note: '展开后的小注（可选，次要说明）',
   flags: {              // 能力标志（可选，见下）
     blockInYin: true,   // 不入阴盘
     // exclusive: true, // 独占（开着抵掉星曜 + 其他插件让位）
@@ -29,8 +31,10 @@ Plugins.register({
 |---|---|---|---|
 | `id` | string | ✅ | 唯一英文标识；同时是开关键 |
 | `name` | string | ✅ | 设置页标题 |
-| `desc` | string | ✅ | 卡片正文 |
-| `note` | string | ❌ | 卡片小注 |
+| `brief` | string | ❌ | 列表里的一句话（纯文本）；缺省时从 `desc` 去标签取首句 |
+| `caveat` | string | ❌ | 列表里的边角提示（纯文本，一行以内）；如「不入阴盘」 |
+| `desc` | string | ✅ | 展开后的正文（可含 `<b>` 等 HTML） |
+| `note` | string | ❌ | 展开后的小注（可含 HTML） |
 | `flags` | object | ❌ | 能力标志 |
 | `palace` | fn | ❌ | 盘面钩子，返回塞进宫的 HTML |
 | `snap` | fn | ❌ | 导出图钩子（Canvas） |
@@ -129,14 +133,14 @@ cellClass: function (pal, ctx) { return 'qm-xs-shi'; }   // 宿主挂到 .qm-cel
 ## 四、开关
 
 - 开关键 = `settings.plugins[id]`，**默认关**（缺键＝关，2026-10-25 起）。
-- 主程序会自动：①在设置页插件列表里出一张卡（标题/说明 + 开关）；②开关变化后即时重排盘面与导出图。
+- 主程序会自动：①在设置页插件列表里出一行（名字 + `brief` + `caveat` + 开关）；②开关变化后即时重排盘面与导出图。
 - 插件作者**不用**自己写开关逻辑，只管 `palace` / `snap`。
 
 ## 五、一个最小示例（往中宫放一个「福」字）
 
 ```js
 Plugins.register({
-  id: 'fu', name: '福字', desc: '示例：中宫画一个福字。',
+  id: 'fu', name: '福字', brief: '中宫画一个福字', desc: '示例：中宫画一个福字。',
   flags: { blockInYin: true },
   palace: function (pal, ctx) {
     if (pal !== 5) return '';                      // 只在中5宫

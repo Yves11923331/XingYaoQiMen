@@ -298,9 +298,11 @@
   root.Plugins.register({
     id: 'huny',
     name: '浑仪',
+    brief: '导出图换成五环浑仪海报',
+    caveat: '只接管导出图 · 屏幕仍是九宫盘',
     desc: '把截图整张换成<b>浑仪</b>：八宫占八向、五层成五环的暗底圆盘，星曜按真实方位落在山环外。' +
       '不跟四套主题走（原设计就是暗底海报）。',
-    note: '只接管<b>截图</b>；屏幕仍是九宫盘。关掉即回九宫图。阴盘的盘外暗干环暂未画（同隔壁交付的边界）。',
+    note: '只接管<b>截图</b>；屏幕仍是九宫盘。关掉即回九宫图。阴盘的盘外暗干环暂未画。',
     poster: function (chart, analysis, starMap) {
       return render(chart, analysis, starMap);
     }

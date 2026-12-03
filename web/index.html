@@ -33,7 +33,7 @@
 /* 兜底：万一 ui.js 抛错没走到 bootReveal()，2 秒后也把首屏放出来 —— 绝不把用户关在空白里 */
 setTimeout(function () { document.documentElement.classList.remove('booting'); }, 2000);
 </script>
-<!-- ★ 字体预加载：盘面宋体（101 字子集）在首帧之前就开始取，
+<!-- ★ 字体预加载：盘面宋体（业务字子集）在首帧之前就开始取，
      否则首帧先用回退字体画一遍、字体到了再整页重排 —— 那就是启动时"上下半分开出现"。 -->
 <link rel="preload" href="fonts/qm-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
@@ -58,7 +58,7 @@ html.booting body { opacity: 0; pointer-events: none; }
    变量挂在 html[data-theme] 上，同一个元素取得到 --bg。 */
 html.booting { background: var(--bg, #fff); }
 
-/* 盘面宋体：设备自带 Noto Serif CJK SC 裁出的 101 字子集，随包分发。
+/* 盘面宋体：设备自带 Noto Serif CJK SC 按业务字表裁出的子集，随包分发。
    ⚠ font-weight 只能写 `400`。写 `400 900` 等于告诉浏览器"400~900 的字面我都有"，
      浏览器就不会做合成加粗，700/800 直接拿 Regular 渲染 —— 全站加粗集体失效，
      表现就是"字看着淡"（这个 bug 从首版就在）。写 `400` 浏览器才会对 >400 的请求合成加粗。 */
@@ -720,13 +720,15 @@ html.booting { background: var(--bg, #fff); }
 
       <!-- ---------------- 插件 ---------------- -->
       <!-- 2026-10-21 用户：插件当设计的一部分，入口放在设置顶栏（第四段）。
-           2026-10-25 起插件改成真插件：卡片由 ui.js 遍历 Plugins.list() 动态生成，
-           一个插件一张卡（标题 + 开关 + 说明）；开关即时生效（重排盘面 + 导出图同步）。
+           2026-10-25 起插件改成真插件：列表由 ui.js 遍历 Plugins.list() 动态生成，
+           一行一个插件（名字 + 一句话 + 边角提示 + 拨杆）；点名字展开原文。
+           开关即时生效（重排盘面 + 导出图同步）。
            插件本体在 web/plugins/*.js，契约见 web/plugins/README.md。 -->
       <div class="setgroup" data-g="plugin">
-        <div class="sline"><b>插件</b><small>按需开 · 不动基础盘面</small></div>
+        <div class="sline"><b>插件</b><small id="pluginSum">已开 0 / 0</small></div>
+        <div class="pk-lede">插件是附加层：只影响盘面、导出图与起盘入口。</div>
         <div id="pluginList"></div>
-
+        <div class="pk-foot">开关即时生效；盘面、导出图与起盘页同步。</div>
       </div>
 
     </section>
