@@ -107,12 +107,15 @@ else console.log(`✓ 代码里用到的 ${used.size} 个类名，CSS 全都有�
   else console.log('✓ 八神 11 个神名颜色类都在，且都走五行色变量');
 }
 
-/* ★ 2026-10-07：前端「关于 → 版本 1.1.NN」那一行必须存在且可被打包脚本替换。
-   写法一变，build_xingyao.py 的自动同步就会悄悄失效（用户点开看到的是老版本号）。 */
+/* ★ 2026-12-07：版本号改成单一真源（web/js/version.js），「关于」运行时读 window.XYQ_VER。
+   这里盯住两件事：别又写死版本串（预览与包内会各一个数）；别把读取改丢。
+   更完整的版本一致性由 校验/_check_version.js 管。 */
 {
   const ui = read('js/ui.js');
-  if (!/版本 1\.1\.\d+/.test(ui)) { console.log('✗ ui.js 里找不到「版本 1.1.NN」（打包脚本没法同步版本号）'); bad++; }
-  else console.log('✓ 前端「关于」的版本号可被打包脚本同步');
+  let okv = true;
+  if (!/XYQ_VER/.test(ui)) { console.log('✗ ui.js 的「关于」没走 window.XYQ_VER（版本真源见 js/version.js）'); bad++; okv = false; }
+  if (/版本\s+1\.1\.\d+/.test(ui)) { console.log('✗ ui.js 里又写死了 1.1.x 版本串（应读 window.XYQ_VER）'); bad++; okv = false; }
+  if (okv) console.log('✓ 前端「关于」的版本号走单一真源（XYQ_VER）');
 }
 
 /* 关键功能块的白名单：这些类被删过一次，单列出来钉住 */

@@ -1,3 +1,5 @@
+/* ⚠ 本文件由 tools/ui_bundle.py 从 web/js/ui/*.js 生成，勿直接编辑（下次构建会覆盖）。
+   要改界面：改 web/js/ui/ 里的分段文件（00-core → 60-init），再跑 python3 tools/ui_bundle.py。 */
 /* ============================================================================
  * ui.js —— 星曜奇门 · 界面层（页面逻辑）
  * 流程：主页选起局方式 → 起盘 → 盘面页（四柱 + 值符值使 + 九宫盘 + 截图）
@@ -59,7 +61,6 @@
   function fmtLL(lat, lon) { return App.fmtLL(lat, lon); }
   function locTitle() { return App.locTitle(); }
   function toast(msg) { return App.toast(msg); }
-
 
 
   /* ------------------------------------------------------------------ 时间 */
@@ -390,7 +391,6 @@
     castChart();
     toast('随机时刻：' + fmtParts(p));
   }
-
   /* ---------------------------------------------------------------- 盘面 */
   /* ---------------------------------------------------------------- 盘面 */
   /* 插件渲染统一走 Plugins（2026-10-25 起改成真插件）：插件本体在 web/plugins/*.js，
@@ -591,15 +591,12 @@
     if (mid) mid.style.backgroundColor = 'rgba(' + midRgb + ',' + a + ')';
   }
 
-  /* ★ 2026-11-02 用户定：长生尺开启 → 整盘回**基准包老 UI**（它按基准几何设计；
-     2026-11-14 紫微插件删除、墓星改角标后都不再切）。
-     标准 UI（三个都关）＝现在这套。CSS 见 pan.css 尾部的 [data-ui="old"] 段。
-     ⚠ 阴盘一律不切老 UI：插件本来就不入阴盘，旧逻辑却会把阴盘的新布局（裸干 / 方章暗干 /
-        预留印章带 / 寄干右挂）一并打回基准包 —— 2026-11-02 排查项 6。 */
+  /* 老 UI 开关（2026-11-02 起：长生尺曾把整盘切回基准包；2026-11-14 起恒 false，
+     只留 CSS 的 [data-ui="old"] 段作兼容）。
+     ⚠ 实现只有一份：snapshot.js 的 Snap.oldUIOn(chart)。以前这里和导出图各判一次，
+       改口径必漏一边（00-接手先读 的「八个坑」第 4 条）；2026-12-07 起这里只转发。 */
   function oldUIOn() {
-    /* 2026-11-14 用户：长生尺重做、适配**标准盘** → 已没有任何插件需要把整盘切回老 UI。
-       函数与 CSS 的 [data-ui="old"] 段暂留（导出/兼容），恒 false。 */
-    return false;
+    return !!(Snap.oldUIOn && Snap.oldUIOn(state.chart));
   }
 
   function renderPan() {
@@ -1161,7 +1158,6 @@
     fitPan();
     requestAnimationFrame(fitPan);
   }
-
   /* ---------------------------------------------------------- 切盘 */
   /* 换时辰提示（2026-11-10 v5 · 用户定版：分体翻牌）：
      切盘前把**要变的那一柱**克隆下来，新盘渲染完盖回去翻：
@@ -1773,7 +1769,6 @@
     if (pats.length) html += '<div class="card" style="margin:0"><h3>此宫格局</h3><ul class="plist">' + patternListHTML(pats) + '</ul></div>';
     openSheet(html);
   }
-
   /* ---------------------------------------------------------------- 背景图 */
   /* App 背景（"透明背景"）：铺在 body 上；各层实底在 CSS 里换成半透，
      盘面自己留给"不透明度"那一档控制。 */
@@ -2060,7 +2055,6 @@
   var CX_LB = ['天宫', '地宫', '人宫', '天干'];
   var CX_IN = ['cxN0', 'cxN1', 'cxN2', 'cxN3'];
   var CX_FIELD_RE = /^\d{1,2}$/;         /* 口径表 §8：只拦空 / 非数字 / 负数 / ≥3 位 */
-
   /* ---------------- 口径（六神 / 九星） ---------------- */
   /* 偏好只存在 settings.cxMode（'six' | 'star'，缺省 six）。
      **设置页里一个控件都不加**（用户 2026-11-13 硬约束）：它纯粹是存储，
@@ -2810,7 +2804,6 @@
     });
     $('selHour').value = state.manual.hourIdx;
   }
-
   /* -------------------------------------------------------------- 初始化 */
   /* ------------------------------------------------------------ 初始化
      2026-10-21 拆分第 2 步：原先 init() 一个函数 743 行，四个页面的绑定全挤在一起。
@@ -2836,12 +2829,10 @@
         + '<div class="about-head">'
         + '<div class="about-eyebrow">关于</div>'
         + '<h2 class="about-name">星曜<b>奇门</b></h2>'
-        /* ★ 版本号：这一行**由打包脚本自动同步**（build_xingyao.py 会按 VER 替换
-           `版本 1.1.NN`），所以不用每次手动改 —— 但写法别动，
-           改了写法门禁会报"找不到可替换的版本串"（2026-10-07 用户报过：包到 1.1.23 了、
-           关于里还写着 1.1.10）。
+        /* ★ 版本号：运行时读 window.XYQ_VER（js/version.js = 唯一真源），
+           不再由打包脚本替换字符串 —— 预览、包内、CI 三处永远同一个数。
            2026-11-14 用户：不要做成一枚「印章」，纯文字就好。 */
-        + '<div class="sub">版本 1.1.25</div>'
+        + '<div class="sub">版本 ' + ((window.XYQ_VER && XYQ_VER.version) || '开发预览') + '</div>'
         + '</div>'
         + '<section class="about-sec">'
         + '<div class="about-h">精度与边界</div>'
@@ -3173,7 +3164,7 @@
     })();
 
     /* ---- 设置页顶部分段（方案 B）：一屏只看一类 ---- */
-    var SET_TABS = ['look', 'rule', 'star', 'plugin'];
+    var SET_TABS = ['look', 'rule', 'star', 'plugin', 'data'];
     function applySetTab() {
       var t = SET_TABS.indexOf(S.settings.setTab) >= 0 ? S.settings.setTab : 'look';
       Array.prototype.forEach.call($('setChips').children, function (b) {
@@ -3806,6 +3797,90 @@
     });
   }
 
+  /* ================= 设置 → 数据：设置备份 / 导入（2026-12-07） =================
+     设置只存在本机，清缓存/换机就没了。导出成 JSON（含背景图），导入时由
+     store.js 做白名单与区间校验；这里只管文件读写和确认交互。
+     ⚠ 体积提示**按需算**：settings 里可能有几 MB 的 dataURL，启动时 stringify 一遍不值。 */
+  function initDataGroup() {
+    var sizeEl = $('dataSize');
+    function stamp(d) {
+      return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2)
+        + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
+    }
+    function refreshSize() {
+      if (!sizeEl) return;
+      try {
+        var n = S.exportText().length;
+        sizeEl.textContent = '约 ' + (n < 1024 ? n + ' B' : Math.round(n / 1024) + ' KB');
+      } catch (e) { sizeEl.textContent = ''; }
+    }
+    if (S.settings.setTab === 'data') refreshSize();
+
+    function saveFile(text, name) {
+      /* 包内优先走原生保存（MediaStore → 下载/星曜奇门），没有桥时退回浏览器下载 */
+      if (window.Xyqimen && typeof window.Xyqimen.saveText === 'function') {
+        var r = '';
+        try { r = window.Xyqimen.saveText(name, text); } catch (e) { r = 'ERR:' + (e && e.message || e); }
+        if (r && r.indexOf('OK:') === 0) { toast('已保存到「下载/星曜奇门」'); return; }
+        toast('保存失败：' + String(r || '未知原因').replace(/^ERR:/, ''));
+        return;
+      }
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+      toast('已导出 ' + name);
+    }
+
+    $('btnExportSet').addEventListener('click', function () {
+      var text;
+      try { text = S.exportText(); } catch (e) { toast('导出失败：设置读不出来'); return; }
+      saveFile(text, '星曜奇门-设置-' + stamp(new Date()) + '.json');
+    });
+
+    $('btnImportSet').addEventListener('click', function () { $('setFile').click(); });
+
+    $('setFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      this.value = '';                       /* 清掉，允许再次选同一个文件 */
+      if (!f) return;
+      if (f.size > 12 * 1024 * 1024) { toast('文件太大（超过 12 MB）'); return; }
+      var reader = new FileReader();
+      reader.onerror = function () { toast('文件读取失败'); };
+      reader.onload = function () {
+        var text = String(reader.result || ''), head = null;
+        try { var d = JSON.parse(text); if (d && d.settings) head = d; } catch (e) {}
+        if (!head) { toast('这不是星曜奇门的设置备份'); return; }
+        openSheet('<div class="bar"></div><h2>导入<b>设置</b></h2>'
+          + '<div class="sub">来自 ' + esc(head.version || '未知版本')
+          + ' · 导出时间 ' + esc(head.exportedAt || '未知') + '</div>'
+          + '<div class="fhint" style="margin:12px 0 16px">导入会覆盖当前全部设置'
+          + '（主题、背景图、插件开关、观测点）。确定后页面会自动刷新。</div>'
+          + '<div class="seg" style="margin:0 0 6px">'
+          + '<button type="button" id="btnImportDo">导入并覆盖</button>'
+          + '<button type="button" id="btnImportCancel">取消</button></div>');
+        $('btnImportCancel').addEventListener('click', closeSheet);
+        $('btnImportDo').addEventListener('click', function () {
+          try { S.importSettings(text); }
+          catch (e) { toast(e.message || '导入失败'); return; }
+          var saved = S.saveSettings();
+          closeSheet();
+          toast(saved ? '已导入，正在刷新…' : '存储空间不足：背景图没存下');
+          setTimeout(function () { location.reload(); }, 800);
+        });
+      };
+      reader.readAsText(f);
+    });
+
+    /* 进入「数据」分段时再算体积（懒算，避免启动时序列化背景图） */
+    $('setChips').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && b.dataset.g === 'data') refreshSize();
+    });
+  }
+
   /** 收尾：首帧守卫放行前必须最后跑（切页、定时刷新、启动动画） */
   function initFinish() {
     syncMode();
@@ -3831,6 +3906,7 @@
     initCx();
     initPan();
     initSet();
+    initDataGroup();
     initFinish();
   }
 

@@ -24,7 +24,7 @@
  *   L5 THIRD-PARTY.md 里四条判定与法律依据关键词仍在（书面凭据，不进 UI）
  *   L6 app/build_xingyao.py 有 check_licenses() 且在复制 web/ 之前调用；
  *      且**本门禁自己挂在第 0 步的清单里**（防止哪天被悄悄摘下来）
- *   L7 版本号那一行的写法没被破坏（打包脚本的替换锚点）
+ *   L7 版本号那一行仍读单一真源（window.XYQ_VER，2026-12-07 起不再靠打包替换）
  * ========================================================================== */
 'use strict';
 const fs = require('fs');
@@ -159,10 +159,10 @@ setTimeout(() => {
   has(build, "'_check_license.js'", 'L6c _check_license.js 应挂在 build_xingyao.py 第 0 步的门禁清单里');
 
   /* ============================================================ L7 */
-  console.log('\n== L7 版本号锚点没被破坏 ==');
+  console.log('\n== L7 版本号走单一真源 ==');
   const ui = fs.readFileSync(path.join(WEB, 'js', 'ui.js'), 'utf8');
-  ok(/<div class="sub">版本 [0-9.]+<\/div>/.test(ui),
-     '「版本 x.y.z」那一行必须保持 <div class="sub">版本 …</div>（打包脚本的替换锚点）');
+  ok(/<div class="sub">版本 '/.test(ui) && /XYQ_VER/.test(ui),
+     '「关于」的版本行必须读 window.XYQ_VER（真源见 js/version.js），不能再写死');
 
   console.log('\n通过 ' + pass + ' / 失败 ' + fail);
   process.exit(fail ? 1 : 0);

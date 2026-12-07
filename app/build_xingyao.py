@@ -27,7 +27,8 @@ ZIPALIGN = '/usr/bin/zipalign'
 APKSIGNER_JAR = '/usr/share/java/apksigner.jar'
 AT = '/root/at'
 
-NAME, VER, CODE = '星曜奇门', '3.4.9', 254
+# 版本不再写在这里：唯一真源是 web/js/version.js，打包时读出来并回写 Manifest。
+VERSION_FILE = os.path.join(WWW_SRC, 'js', 'version.js')
 PKG, ALIAS = 'com.momen.xingyaoqimen', 'xingyao'
 MIN_SDK, TARGET_SDK = 29, 34
 
@@ -46,6 +47,54 @@ def run(cmd, cwd=None, quiet=False):
         for line in (p.stdout + p.stderr).strip().splitlines()[-4:]:
             print('   ', line)
     return p
+
+
+def read_version():
+    """读唯一版本真源 web/js/version.js。
+
+    为什么不再放在这个脚本里：以前 VER/CODE 在构建脚本、versionCode/Name 在 Manifest，
+    两处手改，漏一处就打出版本号错的包（00-接手先读 §3 的坑）。
+    现在只改 version.js：这里读出来 → 回写 Manifest → 命名产物 → 网页「关于」运行时读同一份。"""
+    try:
+        s = open(VERSION_FILE, encoding='utf-8').read()
+    except OSError:
+        print('!! 找不到 %s —— 版本真源缺失，打包中止（见 web/js/version.js）' % VERSION_FILE)
+        sys.exit(1)
+
+    def grab(pat, what):
+        m = re.search(pat, s)
+        if not m:
+            print('!! web/js/version.js 里读不到 %s（写法变了？打包中止）' % what)
+            sys.exit(1)
+        return m.group(1)
+
+    name = grab(r"name:\s*'([^']+)'", 'name')
+    ver = grab(r"version:\s*'([^']+)'", 'version')
+    code = int(grab(r"code:\s*(\d+)", 'code'))
+    if not re.match(r'^\d+(\.\d+)+$', ver):
+        print('!! version 不像版本号：%r（例：3.4.9）' % ver)
+        sys.exit(1)
+    if code < 1:
+        print('!! code 必须是正整数（当前 %d）' % code)
+        sys.exit(1)
+    return {'name': name, 'version': ver, 'code': code}
+
+
+def sync_manifest(ver):
+    """把 version.js 的 version/code 回写到壳的 AndroidManifest.xml（源码，进 git）。
+
+    回写而不是"构建时另生成一份"：这样 git 里的 Manifest 永远和真源一致，
+    `校验/_check_version.js` 才能用「Manifest 与 version.js 不符」抓住绕过构建的手改。"""
+    man = os.path.join(ANDROID, 'AndroidManifest.xml')
+    s = open(man, encoding='utf-8').read()
+    new = re.sub(r'android:versionCode="\d+"', 'android:versionCode="%d"' % ver['code'], s, count=1)
+    new = re.sub(r'android:versionName="[^"]*"', 'android:versionName="%s"' % ver['version'], new, count=1)
+    if new != s:
+        open(man, 'w', encoding='utf-8').write(new)
+        print('    版本回写 Manifest：%s（%d）' % (ver['version'], ver['code']))
+    else:
+        print('    Manifest 已是 %s（%d）' % (ver['version'], ver['code']))
+    return man
 
 
 def check_licenses():
@@ -72,11 +121,16 @@ def check_licenses():
 
 
 def stage_www(dst):
-    """把前端真源复制一份做清洗：排除设计稿、剥掉 ?v= 查询串、
-    把「关于」里的版本号换成包版本。"""
+    """把前端真源复制一份做清洗：排除设计稿、剥掉 ?v= 查询串。
+
+    「关于」里的版本号不再由这里替换 —— 网页运行时读 window.XYQ_VER（js/version.js），
+    预览、包内、CI 三处自然同一个数。"""
     if os.path.isdir(dst):
         shutil.rmtree(dst)
     shutil.copytree(WWW_SRC, dst)
+    # ★ 2026-12-07：界面分段源（web/js/ui/*.js）只用于拼接，运行时只加载 ui.js。
+    #   不剔掉的话 7 个分段会原样进 assets，包白胖 ~84 KB（实测 797 → 881 KB）。
+    shutil.rmtree(os.path.join(dst, 'js', 'ui'), ignore_errors=True)
     for name in sorted(os.listdir(dst)):
         if name.startswith(EXCLUDE_PREFIX) or name.startswith('_'):
             os.remove(os.path.join(dst, name))
@@ -92,19 +146,6 @@ def stage_www(dst):
     s = re.sub(r'\?v=[0-9A-Za-z._-]+', '', s)
     open(idx, 'w', encoding='utf-8').write(s)
 
-    # ★「关于 → 版本」必须跟着包走（只动这一行，别碰注释里的示例）。
-    uf = os.path.join(dst, 'js', 'ui.js')
-    us = open(uf, encoding='utf-8').read()
-    m = re.search(r'(<div class="sub">版本 )([^<]+)(</div>)', us)
-    if not m:
-        print('!! 前端「关于」里的版本号找不到（写法变了？打包中止）')
-        sys.exit(1)
-    if m.group(2) != VER:
-        us = us.replace(m.group(0), m.group(1) + VER + m.group(3), 1)
-        open(uf, 'w', encoding='utf-8').write(us)
-        print('    前端版本号：%s → 版本 %s' % (m.group(2), VER))
-    else:
-        print('    前端版本号：已经就是 版本 %s' % VER)
     return n
 
 
@@ -112,6 +153,18 @@ def main():
     ks_pass = open(KS_PASS_FILE, encoding='utf-8').read().strip()
     for d in [BUILD, OUT, AT]:
         os.makedirs(d, exist_ok=True)
+
+    # ---- 版本：先读真源并同步 Manifest，再跑门禁（否则门禁会抓住"只改了 version.js"的中间态） ----
+    ver = read_version()
+    print('版本真源：%s %s（%d）' % (ver['name'], ver['version'], ver['code']))
+    man = sync_manifest(ver)
+
+    # ---- 界面分段 → ui.js（生成物；改了 web/js/ui/ 必须先拼，再跑门禁/打包） ----
+    bundle = os.path.abspath(os.path.join(BASE, '..', 'tools', 'ui_bundle.py'))
+    if not os.path.isfile(bundle):
+        print('!! 找不到 tools/ui_bundle.py —— 界面拼接器缺失，打包中止')
+        sys.exit(1)
+    run([sys.executable, bundle], cwd=os.path.dirname(bundle))
 
     # ---- 0) 前端门禁：CSS + 串星 + 串星引擎 + 读法 + 开源声明 + 真太阳时 + 墓星（失败直接中止） ----
     print('[0/6] 前端自检')
@@ -124,11 +177,14 @@ def main():
     #   _check_chuanxing.js 只管页面层（真 index.html 里点出来的东西）。
     #   _check_license.js 管「开源声明」与许可随包分发（三份 MIT 只列名字、字体给 OFL 全文、
     #   web/licenses/ 与 licenses.js 逐字一致）—— 文案/声明类，紧跟读法那道。
-    # 八道都必须进第 0 步：漏一道，前端带着坏引擎/坏稿/坏声明也能出包。
+    # 十道都必须进第 0 步：漏一道，前端带着坏引擎/坏稿/坏声明也能出包。
     for script, what in [('_check_css.js', 'CSS'), ('_check_chuanxing.js', '串星集成'),
                          ('_check_cx_engine.js', '串星引擎'), ('_check_cxhelp.js', '串星读法'),
                          ('_check_license.js', '开源声明'),
                          ('_check_truesolar.js', '真太阳时'), ('_check_mu.js', '墓星判定'),
+                         ('_check_version.js', '版本真源'), ('_check_rules.js', '硬规则'),
+                         ('_check_backup.js', '设置备份'),
+                         ('_check_ui_bundle.js', 'ui.js 拼接'),
                          ]:
         q = subprocess.run(['node', os.path.join(proj, '校验', script)], cwd=proj, env=genv,
                            capture_output=True, text=True)
@@ -160,7 +216,6 @@ def main():
     # ---- 2) aapt 打资源与 assets ----
     print('[2/6] aapt 打资源')
     base = os.path.join(BUILD, 'base.apk')
-    man = os.path.join(ANDROID, 'AndroidManifest.xml')
     res = os.path.join(ANDROID, 'res')
     run([AAPT, 'package', '-f',
          '-M', man,
@@ -170,6 +225,18 @@ def main():
          '--min-sdk-version', str(MIN_SDK), '--target-sdk-version', str(TARGET_SDK),
          '-F', base])
     print('    base.apk %.1f KB' % (os.path.getsize(base) / 1024))
+
+    # 包内版本必须和 version.js 一致 —— 覆盖安装认的是 Manifest，这里当场核一遍，
+    # 别等用户装完才发现「关于」和「应用信息」对不上。
+    badging = run([AAPT, 'dump', 'badging', base], quiet=True).stdout
+    m_code = re.search(r"versionCode='(\d+)'", badging)
+    m_name = re.search(r"versionName='([^']*)'", badging)
+    got = (m_name.group(1) if m_name else '', int(m_code.group(1)) if m_code else -1)
+    want = (ver['version'], ver['code'])
+    if got != want:
+        print('!! 包内版本 %s 与 version.js %s 不一致，打包中止' % (got, want))
+        sys.exit(1)
+    print('    包内版本核对：%s（%d）' % want)
 
     # ---- 3) Java → class ----
     print('[3/6] ecj 编译 Java')
@@ -195,7 +262,7 @@ def main():
     run([ZIPALIGN, '-f', '4', base, aligned], quiet=True)
     run([ZIPALIGN, '-c', '-v', '4', aligned], quiet=True)
     print('    对齐检查通过')
-    final = os.path.join(OUT, '%s-%s.apk' % (NAME, VER))
+    final = os.path.join(OUT, '%s-%s.apk' % (ver['name'], ver['version']))
     run(['java', '-jar', APKSIGNER_JAR, 'sign',
          '--ks', ks, '--ks-key-alias', ALIAS,
          '--ks-pass', 'pass:' + ks_pass, '--key-pass', 'pass:' + ks_pass,

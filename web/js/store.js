@@ -130,16 +130,118 @@
      写不进去时原来会**静默**退化成内存存储（当次会话有效、重开就没了），调用方无从得知。 */
   function saveSettings() { return write(KEY_SET, settings); }
 
+  /* ==========================================================================
+   * 设置备份（2026-12-07）
+   * --------------------------------------------------------------------------
+   * 为什么要有：设置只落在本机（localStorage / SharedPreferences），清缓存、
+   * 卸载重装、换手机都会归零，而用户调出来的主题、盘面位置、观测点、背景图
+   * 都是成本。这里给一份**可读的 JSON**，不加密、不联网。
+   *
+   * 安全口径（导入一份外部文件，等于接受别人给的配置）：
+   *   · 只认白名单键（DEFAULTS 里有的），类型不对就回默认值；
+   *   · 字符串类只收 data:image/... 的 dataURL（背景图），别的字符串不往
+   *     style/url() 里塞；
+   *   · 数值做区间夹紧（不透明度 / 遮罩 / 纬度经度），避免导入后盘面消失；
+   *   · 文件体积上限 —— 背景图 dataURL 可能好几 MB，超过 12 MB 直接拒绝。
+   * ========================================================================== */
+  var THEMES = [
+    { key: 'white', name: '素白' },
+    { key: 'blue', name: '玄夜' },
+    { key: 'slate', name: '墨玉' },
+    { key: 'brown', name: '铜仪' }
+  ];
+  var EXPORT_FORMAT = 'xingyao.settings';
+  var MAX_IMPORT = 12 * 1024 * 1024;      /* 12 MB 文本，够放三张背景图 */
+  var BG_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
+  var NUM_RANGE = {
+    opacity: [0, 100], bgScrim: [0, 90], liftPct: [0, 100],
+    liftPctLesson: [0, 100], lessonTop: [-400, 400],
+    lat: [-90, 90], lon: [-180, 180]
+  };
+
+  function exportText() {
+    var ver = (typeof window !== 'undefined' && window.XYQ_VER) || {};
+    return JSON.stringify({
+      app: '星曜奇门',
+      format: EXPORT_FORMAT,
+      version: ver.version || '',
+      code: ver.code || 0,
+      exportedAt: new Date().toISOString(),
+      settings: settings
+    }, null, 2);
+  }
+
+  function clampNum(k, v, dv) {
+    if (typeof v !== 'number' || !isFinite(v)) return dv;
+    var r = NUM_RANGE[k];
+    if (!r) return v;
+    return Math.min(r[1], Math.max(r[0], v));
+  }
+  function pickString(v, dv) {
+    return typeof v === 'string' ? v : dv;
+  }
+  function pickImage(v) {
+    return (typeof v === 'string' && BG_RE.test(v)) ? v : '';
+  }
+  function pickPlugins(v) {
+    var out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (var k in v) {
+      if (!/^[a-z0-9_-]{1,40}$/i.test(k)) continue;
+      if (typeof v[k] === 'boolean') out[k] = v[k];
+      else if (v[k] === 1 || v[k] === 0) out[k] = !!v[k];
+    }
+    return out;
+  }
+  /* 把一份外部 settings 收成合法值；缺键/类型不对一律回默认（老备份也能导） */
+  function normalize(src) {
+    var out = {};
+    for (var k in DEFAULTS) {
+      var dv = DEFAULTS[k], v = src[k];
+      if (k === 'plugins') out[k] = pickPlugins(v);
+      else if (k === 'bgImage' || k === 'rendImage' || k === 'rendImageLesson') out[k] = pickImage(v);
+      else if (k === 'theme') {
+        var ok = false;
+        for (var i = 0; i < THEMES.length; i++) if (THEMES[i].key === v) ok = true;
+        out[k] = ok ? v : dv;
+      } else if (k === 'setTab') out[k] = ['look', 'rule', 'star', 'plugin', 'data'].indexOf(v) >= 0 ? v : dv;
+      else if (typeof dv === 'number') out[k] = clampNum(k, v, dv);
+      else if (typeof dv === 'string') out[k] = pickString(v, dv);
+      else if (typeof dv === 'boolean') out[k] = (typeof v === 'boolean') ? v : dv;
+      else out[k] = (v && typeof v === 'object') ? v : dv;
+    }
+    out.rev = DEFAULTS.rev;
+    return out;
+  }
+
+  /* 导入：返回 {version, exportedAt, count}；非法文件抛 Error（调用方负责提示）。
+     就地改 settings（不换对象引用）—— ui.js / snapshot.js 都可能已经拿着这个引用。 */
+  function importSettings(text) {
+    if (typeof text !== 'string' || !text) throw new Error('备份内容是空的');
+    if (text.length > MAX_IMPORT) throw new Error('备份文件超过 12 MB，先清掉背景图再试');
+    var data;
+    try { data = JSON.parse(text); }
+    catch (e) { throw new Error('不是合法的 JSON 文件'); }
+    if (!data || data.format !== EXPORT_FORMAT || !data.settings
+        || typeof data.settings !== 'object' || Array.isArray(data.settings)) {
+      throw new Error('这不是星曜奇门的设置备份');
+    }
+    var next = normalize(data.settings);
+    for (var k in settings) delete settings[k];
+    for (var k2 in next) settings[k2] = next[k2];
+    return {
+      version: typeof data.version === 'string' ? data.version : '',
+      exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
+      count: Object.keys(next).length
+    };
+  }
 
   var API = {
     available: available,
     settings: settings, saveSettings: saveSettings,
-    THEMES: [
-      { key: 'white', name: '素白' },
-      { key: 'blue', name: '玄夜' },
-      { key: 'slate', name: '墨玉' },
-      { key: 'brown', name: '铜仪' }
-    ]
+    THEMES: THEMES,
+    exportText: exportText,
+    importSettings: importSettings
   };
   root.Store = API;
 })(typeof window !== 'undefined' ? window : globalThis);

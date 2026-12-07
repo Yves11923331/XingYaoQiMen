@@ -561,6 +561,7 @@ html.booting { background: var(--bg, #fff); }
         <button data-g="rule">排法</button>
         <button data-g="star">星曜</button>
         <button data-g="plugin">插件</button>
+        <button data-g="data">数据</button>
       </div>
 
       <!-- ---------------- 外观 ---------------- -->
@@ -731,6 +732,24 @@ html.booting { background: var(--bg, #fff); }
         <div class="pk-foot">开关即时生效；盘面、导出图与起盘页同步。</div>
       </div>
 
+      <!-- ---------------- 数据（2026-12-07 新增） ----------------
+           设置只存在本机（localStorage / SharedPreferences），清缓存、卸载重装、换手机都会归零。
+           这里给一份可读的 JSON 备份：主题、背景图、插件开关、观测点全在里面。
+           实现见 store.js 的 exportText / importSettings 与 ui.js 的 initDataGroup。 -->
+      <div class="setgroup" data-g="data">
+        <div class="sline"><b>备份与迁移</b><small id="dataSize"></small></div>
+        <div class="sbody">
+          <div class="field">
+            <label>设置备份<small>导出成一份 JSON；换手机或清缓存前存一份</small></label>
+            <div class="seg" style="flex:0 0 150px">
+              <button id="btnExportSet" type="button">导出</button>
+              <button id="btnImportSet" type="button">导入</button>
+            </div>
+          </div>
+          <div class="fhint">导入会覆盖当前全部设置。备份里含背景图（dataURL），文件可能有好几 MB。</div>
+        </div>
+      </div>
+
     </section>
   </div>
 
@@ -743,6 +762,8 @@ html.booting { background: var(--bg, #fff); }
 
 <input type="file" id="bgFile" accept="image/*" style="display:none">
 <input type="file" id="rendFile" accept="image/*" style="display:none">
+<!-- 设置备份导入：<input type=file> 由壳的 onShowFileChooser 接管（MainActivity） -->
+<input type="file" id="setFile" accept="application/json,.json" style="display:none">
 
 <!-- 裁剪浮层：拖动定位、滑块/双指缩放。没有外部依赖，纯 DOM + canvas 出图。 -->
 <div class="cropper" id="cropper">
@@ -778,6 +799,8 @@ html.booting { background: var(--bg, #fff); }
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="详情" tabindex="-1"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- 版本真源：必须最先加载（「关于」与打包脚本都读它，见 js/version.js 顶部注释） -->
+<script src="js/version.js"></script>
 <script src="js/astro.js"></script>
 <script src="js/lunar.js"></script>
 <script src="js/qimen.js"></script>

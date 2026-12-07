@@ -1,7 +1,8 @@
 # 校验 · 门禁与复核脚本
 
 > 改完 `web/` 必跑。所有脚本都按**相对路径**读 `web/`（`process.env.XYQ_ROOT || process.cwd()`），
-> 在工程根跑就行。最后更新：2026-11-24 · 3.4.8（基线为当日实测）。
+> 在工程根跑就行。最后更新：2026-12-07 · 3.4.9（十一道门禁；push / PR 由
+> `.github/workflows/check.yml` 自动跑）。
 
 ## 0. 一次性准备
 
@@ -11,17 +12,21 @@ export NODE_PATH=/root/dsh-dom/node_modules          # jsdom / 门禁依赖
 export PW=/root/.dsh/profiles/web/node_modules   # 2026-11 实测；变了就 find / -name playwright -type d
 ```
 
-## 1. 七道构建门禁（`python3 app/build_xingyao.py` 第 0 步自动跑）
+## 1. 十一道构建门禁（`python3 app/build_xingyao.py` 第 0 步自动跑）
 
 | 脚本 | 管什么 | 当前基线 |
 |---|---|---|
-| `_check_css.js` | 代码里用到的类名 CSS 全有定义；「关于」版本锚点 `版本 1.1.N` 还在 | 全过 |
+| `_check_css.js` | 代码里用到的类名 CSS 全有定义；「关于」版本走 `XYQ_VER`、没有写死旧版本 | 全过 |
 | `_check_chuanxing.js` | 串星页面层：三档 / 九星 / 读法入口 / 中宫同显 / 导出（真 index.html 里点） | 376 过 / 0 败 |
 | `_check_cx_engine.js` | 串星引擎：四数→课、六亲、两套译法、不随盘面变、随机分布 | 253 过 / 0 败（1 条预期跳过） |
 | `_check_cxhelp.js` | 读法七节正文与底本逐字 | 全过 |
 | `_check_license.js` | 「关于 → 开源声明」只留字体一条 + 许可全文随包 | 57 过 / 0 败 |
 | `_check_truesolar.js` | 真太阳时 / 统一时间 | 14 过 / 0 败 |
 | `_check_mu.js` | 墓星判定（`Q.muAt`） | 38 过 / 0 败 |
+| `_check_version.js` | 版本单一真源：`web/js/version.js` ↔ Manifest ↔ index 加载顺序 ↔「关于」 | 12 过 / 0 败 |
+| `_check_rules.js` | 硬规则：`oldUIOn` 单份实现 / 无 `style.background` / `XK` 字号与 CSS 同步 | 8 过 / 0 败 |
+| `_check_backup.js` | 设置备份：导出形状 / 往返 / 拒绝非法文件 / 数值夹紧与插件白名单 | 17 过 / 0 败 |
+| `_check_ui_bundle.js` | `web/js/ui.js` 必须等于 `web/js/ui/*.js` 的拼接（防止改分段忘拼 / 手改生成物） | 7 过 / 0 败 |
 
 > 浏览器路径：`_review-t7/lib.js` 已改成自动取 `/root/.cache/ms-playwright` 里版本最高的
 > `chromium_headless_shell-*`；`_shot_*` / `_probe_*` 里仍写死 `-1243`，本机已用软链指过去。

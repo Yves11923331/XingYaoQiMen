@@ -1,0 +1,39 @@
+name: Check
+
+# 2026-12-07：以前门禁只在「打 tag 出包」时跑，日常 push 完全不验。
+# 这里把九道前端门禁单独抽出来：不装 Android 工具链、不签包，几十秒出结果。
+# 出包仍走 build.yml（tag 触发，第 0 步也会重跑同一套门禁）。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v7
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 安装 jsdom（门禁用，不写进仓库）
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gates" jsdom@30 --no-audit --no-fund
+
+      - name: 跑全部门禁
+        env:
+          NODE_PATH: ${{ runner.temp }}/gates/node_modules
+        run: |
+          set -e
+          for f in _check_css _check_chuanxing _check_cx_engine _check_cxhelp \
+                   _check_license _check_truesolar _check_mu _check_version _check_rules \
+                   _check_backup _check_ui_bundle; do
+            echo "===== $f"
+            node "校验/$f.js"
+          done

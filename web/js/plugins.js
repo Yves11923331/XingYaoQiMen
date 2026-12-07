@@ -22,6 +22,30 @@
   var _list = [];          // 按注册顺序
   var _byId = {};
 
+  /* ── 插件异常隔离 · 2026-12-07 ──
+     宿主 renderPan 是在九宫循环里直调 palaceHTML / cellClass 的，插件只要抛一次，
+     整个 forEach 就断在那里 → 用户看到的是"盘面只画了一半"。
+     这里给每个钩子单独兜底：坏的插件降级成"这一块不画"，其余照常；
+     同一个 id+hook 只在控制台喊一次，计数留到 Plugins.errors() 里供排查。 */
+  var _errs = {}, _warned = {};
+  function guard(m, hook, fn) {
+    try { return fn(); }
+    catch (e) {
+      var k = m.id + '.' + hook;
+      _errs[k] = (_errs[k] || 0) + 1;
+      if (!_warned[k]) {
+        _warned[k] = 1;
+        try { console.warn('[Plugins] ' + k + ' 抛错，已跳过（同一处只提示一次）：', e); } catch (e2) {}
+      }
+      return null;
+    }
+  }
+  function errors() {
+    var out = {};
+    for (var k in _errs) out[k] = _errs[k];
+    return out;
+  }
+
   function register(m) {
     if (!m || !m.id || _byId[m.id]) return false;   // 无 id 或重复注册都忽略
     _byId[m.id] = m;
@@ -86,7 +110,7 @@
       var m = _list[i];
       if (!active(m.id, ctx)) continue;
       if (typeof m.palace === 'function') {
-        var h = m.palace(pal, ctx);
+        var h = guard(m, 'palace', function () { return m.palace(pal, ctx); });
         if (h) html += h;
       }
     }
@@ -104,7 +128,7 @@
       var m = _list[i];
       if (!active(m.id, ctx)) continue;
       if (typeof m.cellClass === 'function') {
-        var c = m.cellClass(pal, ctx);
+        var c = guard(m, 'cellClass', function () { return m.cellClass(pal, ctx); });
         if (c) out += (out ? ' ' : '') + c;
       }
     }
@@ -128,14 +152,13 @@
   function headHTML(ctx) {
     var m = headOwner(ctx);
     if (!m) return '';
-    var h = m.head(ctx);
-    return h || '';
+    return guard(m, 'head', function () { return m.head(ctx); }) || '';
   }
   /* 导出图那一侧：返回画出来的高度（0 / false＝没画，交回主程序的 drawPillars） */
   function headSnap(ctx) {
     var m = headOwner(ctx);
     if (!m || typeof m.snapHead !== 'function') return 0;
-    var h = m.snapHead(ctx);
+    var h = guard(m, 'snapHead', function () { return m.snapHead(ctx); });
     return (typeof h === 'number' && h > 0) ? h : 0;
   }
 
@@ -153,8 +176,7 @@
   function poster(chart, analysis, starMap, opts) {
     var m = posterOwner();
     if (!m) return null;
-    try { return m.poster(chart, analysis, starMap, opts) || null; }
-    catch (e) { return null; }
+    return guard(m, 'poster', function () { return m.poster(chart, analysis, starMap, opts); }) || null;
   }
 
   /* ── 导出图（Canvas）：聚合所有可用插件的 snap 钩子 ── */
@@ -162,7 +184,7 @@
     for (var i = 0; i < _list.length; i++) {
       var m = _list[i];
       if (!active(m.id, ctx)) continue;
-      if (typeof m.snap === 'function') m.snap(pal, ctx);
+      if (typeof m.snap === 'function') guard(m, 'snap', function () { m.snap(pal, ctx); });
     }
   }
 
@@ -183,6 +205,7 @@
     palaceHTML: palaceHTML,
     cellClass: cellClass,
     snapDraw: snapDraw,
+    errors: errors,
     _list: _list,
     _byId: _byId
   };

@@ -1198,5 +1198,8 @@
     msg('已生成图片');
   }
 
-  root.Snapshot = { render: render, renderLesson: renderLesson, renderBoth: renderBoth, shot: shot, preloadMarks: preloadMarks };
+  /* oldUIOn 一起导出：屏幕（ui.js）与导出图必须用**同一份判定**，
+     2026-12-07 起 ui.js 不再自写一份，改为转发这里（门禁 _check_rules.js 盯着）。 */
+  root.Snapshot = { render: render, renderLesson: renderLesson, renderBoth: renderBoth, shot: shot,
+    preloadMarks: preloadMarks, oldUIOn: oldUIOn };
 })(typeof window !== 'undefined' ? window : globalThis);

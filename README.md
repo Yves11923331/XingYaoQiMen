@@ -6,21 +6,29 @@
 
 [![Build APK](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml/badge.svg)](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-3.4.9-orange)
+![Version](https://img.shields.io/badge/version-3.5.0-orange)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(minSdk%2029)-blue)
 
 > 接手 / AI 开发：先看 [项目地图](项目地图.md) —— 任务 → 文件索引，按需读 1–3 个文件，不要全量扫描。
 
 ## 下载
 
-最新版 **3.4.9（254）**，已签名、可直接覆盖安装：
+最新版 **3.5.0（255）**，已签名、可直接覆盖安装：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| [`dist/星曜奇门-3.4.9.apk`](dist/星曜奇门-3.4.9.apk) | 807409 bytes | `d996b68c76708a32d101ac34c308b3a2fbc3e870007e5972c013d9cee204e686` |
+| [`dist/星曜奇门-3.5.0.apk`](dist/星曜奇门-3.5.0.apk) | 815667 bytes | `0ff012e86a519a059b4b354748237700345d3b1f8baded34a5dd80cdc0a7ee70` |
 
 > 包名 `com.momen.xingyaoqimen`，minSdk 29（Android 10+）。
 > 自行构建见文末「构建」；签名密钥不入库，按说明自备即可。
+
+## 3.5.0 主要变化
+
+- **设置可以备份 / 迁移**：设置 → 数据 → 导出，得到一份 JSON（主题、背景图、插件开关、观测点）；换机或清缓存前存一份，导入前校验格式与取值范围。
+- **坏插件不再拖垮盘面**：插件钩子逐个隔离，某个插件抛错只跳过它那一块，其余宫照常渲染。
+- **版本号单一真源**：只改 `web/js/version.js`，构建自动回写 Manifest 并核对包内版本。
+- **界面层拆段**：`web/js/ui/` 七个源文件，`ui.js` 由 `tools/ui_bundle.py` 拼回；运行时仍是同一个闭包。
+- 本版 versionCode 为 255，可直接覆盖安装。
 
 ## 3.4.9 主要变化
 
@@ -215,9 +223,12 @@ python3 build_xingyao.py
 # 产物：app/out/星曜奇门-<版本>.apk
 ```
 
-构建脚本内置七道质量门禁（CSS / 串星页面层 375 条 / 串星引擎 253 条 / 读法 / 开源声明 57 条 /
-真太阳时 14 条 / 墓星 38 条），
+构建脚本内置十一道质量门禁（CSS / 串星页面层 376 条 / 串星引擎 253 条 / 读法 / 开源声明 57 条 /
+真太阳时 14 条 / 墓星 38 条 / 版本真源 / 硬规则 / 设置备份 / ui.js 拼接），
 任一失败即中止，不会产出坏包。
+
+**版本号只改一处**：`web/js/version.js`。构建时脚本会把它回写到
+`app/android/AndroidManifest.xml`，「关于」也从同一份读 —— 不再需要手动同步两处。
 
 **签名密钥需要自备**：本仓库按安全原则不包含签名密钥。构建前请自建：
 
@@ -248,14 +259,18 @@ python3 build_xingyao.py
 ## 质量校验
 
 ```bash
-# 七道构建门禁（python3 app/build_xingyao.py 第 0 步自动跑，任何一道红就中止）
-NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_css.js        # 类名/版本锚点
+# 十一道构建门禁（python3 app/build_xingyao.py 第 0 步自动跑，任何一道红就中止）
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_css.js        # 类名/样式定义
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_chuanxing.js  # 串星页面层：376 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_cx_engine.js  # 串星引擎：253 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_cxhelp.js     # 读法正文
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_license.js    # 开源声明 + 许可随包：57 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_truesolar.js  # 真太阳时：14 过
 NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_mu.js         # 墓星判定：38 过
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_version.js    # 版本真源：12 过
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_rules.js      # 硬规则：8 过
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_backup.js     # 设置备份：17 过
+NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_ui_bundle.js  # ui.js 拼接：7 过
 
 # 无头浏览器真点一遍（加载 → 起盘 → 下一时辰 → 串星课弹层）
 NODE_PATH=/root/.dsh/profiles/web/node_modules \
@@ -283,7 +298,7 @@ NODE_PATH=/root/.dsh/profiles/web/node_modules \
 │   └── build_xingyao.py
 ├── dist/           # 对外发布：安装包 + 版本 / SHA-256 台账
 ├── 小六壬·加干（2026.8.31）.txt   # 串星课底本（作者本人），门禁逐字对照基准
-├── 校验/           # 七道门禁 + 复核脚本 + 无头浏览器探针（见其 README）
+├── 校验/           # 十一道门禁 + 复核脚本 + 无头浏览器探针（见其 README）
 └── docs/           # 文档与配图（screenshots/ 为 README 截图）
 ```
 

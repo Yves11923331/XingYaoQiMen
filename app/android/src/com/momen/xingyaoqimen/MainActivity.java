@@ -525,11 +525,9 @@ public class MainActivity extends Activity {
     /** 给网页的原生口子 */
     private class Bridge {
 
-        @JavascriptInterface
-        public String appVersion() { return "2.0.2-a"; }
-
-        @JavascriptInterface
-        public String shell() { return "xingyaoqimen-standalone"; }
+        /* ★ 2026-12-07 删掉 appVersion() / shell()：网页侧从来没有调用过，
+           而且 appVersion 写死 "2.0.2-a"，包都到 3.4.9 了 —— 留着只会误导排查。
+           版本号现在只有一份：web/js/version.js（打包时回写 Manifest）。 */
 
         /* 物理屏尺寸（含状态栏/导航栏的完整屏），返回 "宽x高" 像素。
            全面屏壁纸要按这个比例裁 —— 网页的 innerWidth/innerHeight 不含系统栏，
@@ -610,6 +608,47 @@ public class MainActivity extends Activity {
                 return "OK:" + best.getLatitude() + "," + best.getLongitude();
             } catch (Throwable t) {
                 return "ERR:" + t.getClass().getSimpleName();
+            }
+        }
+
+        /**
+         * 导出文本文件（设置备份 JSON）。走 MediaStore 写 下载/星曜奇门/，API 29+ 不需要权限。
+         * 返回 "OK:<uri>" 或 "ERR:<原因>"。
+         */
+        @JavascriptInterface
+        public String saveText(String name, String text) {
+            OutputStream os = null;
+            try {
+                if (text == null) return "ERR:empty";
+                byte[] bytes = text.getBytes("UTF-8");
+                if (bytes.length == 0) return "ERR:empty";
+
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/" + ALBUM);
+                cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return "ERR:insert";
+
+                os = getContentResolver().openOutputStream(uri);
+                if (os == null) return "ERR:stream";
+                os.write(bytes);
+                os.flush();
+                os.close();
+                os = null;
+
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContentResolver().update(uri, done, null, null);
+                Log.d(TAG, "已存设置备份: " + uri);
+                return "OK:" + uri;
+            } catch (Throwable t) {
+                Log.w(TAG, "存文本失败", t);
+                return "ERR:" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+            } finally {
+                try { if (os != null) os.close(); } catch (Throwable ignored) {}
             }
         }
 
