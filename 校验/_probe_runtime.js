@@ -353,6 +353,8 @@ function target() {
       return {
         rows: rows.length,
         sw: sw.length,
+        hasTerminal: !!(list.querySelector('.pk-row[data-pk="terminal"]') &&
+          window.Plugins.byId('terminal') && typeof window.Plugins.byId('terminal').poster === 'function'),
         roles: sw.filter(x => x.getAttribute('role') === 'switch').length,
         old: list.querySelectorAll('.pk-card').length,
         sum: (document.getElementById('pluginSum') || {}).textContent || '',
@@ -360,10 +362,11 @@ function target() {
         checked: sw.map(x => x.getAttribute('aria-checked'))
       };
     });
-    if (p0.rows !== 5) bad.push('插件页应有 5 行，实得 ' + p0.rows);
-    if (p0.sw !== 5 || p0.roles !== 5) bad.push('插件页应有 5 个 role=switch 拨杆，实得 ' + p0.sw + '/' + p0.roles);
+    if (p0.rows !== 6) bad.push('插件页应有 6 行，实得 ' + p0.rows);
+    if (p0.sw !== 6 || p0.roles !== 6) bad.push('插件页应有 6 个 role=switch 拨杆，实得 ' + p0.sw + '/' + p0.roles);
+    if (!p0.hasTerminal) bad.push('插件页缺少 terminal（终端）行或 poster 钩子');
     if (p0.old) bad.push('旧 .pk-card 没清干净：' + p0.old);
-    if (!/^已开\s+\d+\s*\/\s*5$/.test(p0.sum.trim())) bad.push('插件页计数格式不对：' + p0.sum);
+    if (!/^已开\s+\d+\s*\/\s*6$/.test(p0.sum.trim())) bad.push('插件页计数格式不对：' + p0.sum);
     if (p0.hiddenState) bad.push('开/关状态字应 aria-hidden，实得 ' + p0.hiddenState + ' 行未隐藏');
 
     const before = await page.evaluate(() => {
@@ -385,7 +388,7 @@ function target() {
     const flipped = before.checked !== after.checked;
     if (!flipped) bad.push('点拨杆后 aria-checked 没有变化');
     if (after.on !== (after.checked === 'true')) bad.push('拨杆状态与行 is-on 不一致');
-    if (before.sum === after.sum) bad.push('点拨杆后「已开 n / 5」没有更新');
+    if (before.sum === after.sum) bad.push('点拨杆后「已开 n / 6」没有更新');
     const want = after.checked === 'true' ? 1 : 0;
     if (after.saved !== want) bad.push('拨杆没有写进 settings.plugins.layers（实得 ' + after.saved + '）');
 
@@ -416,8 +419,58 @@ function target() {
     if (restored !== before.checked) bad.push('插件拨杆还原失败：' + restored + ' ≠ ' + before.checked);
   }, '插件页清单/拨杆/展开');
 
+  /* 飞盘 × 阴盘互斥：照「飞盘 × 盘面同显」的表现 —— 自动关阴盘、置灰、拦住点击。 */
+  await step(async () => {
+    await page.evaluate(() => {
+      const chip = document.querySelector('#setChips button[data-g="rule"]');
+      if (chip) chip.click();
+    });
+    await page.waitForTimeout(200);
+    const orig = await page.evaluate(() => {
+      const s = window.App.S.settings;
+      return { ju: s.juMethod, fs: !!s.flyStar, fg: !!s.flyGate, fgo: !!s.flyGod };
+    });
+    await page.locator('#segPanMode button[data-v="zhuan"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('#segJu button[data-v="yin"]').click();
+    await page.waitForTimeout(250);
+    const a = await page.evaluate(() => ({
+      ju: window.App.S.settings.juMethod,
+      on: document.querySelector('#segJu button[data-v="yin"]').classList.contains('on')
+    }));
+    if (a.ju !== 'yin' || !a.on) bad.push('转盘下阴盘没有选中');
+    await page.locator('#segPanMode button[data-v="fei"]').click();
+    await page.waitForTimeout(350);
+    const b = await page.evaluate(() => ({
+      ju: window.App.S.settings.juMethod,
+      lock: document.querySelector('#segJu button[data-v="yin"]').classList.contains('lock'),
+      on: document.querySelector('#segJu button[data-v="yin"]').classList.contains('on')
+    }));
+    if (b.ju === 'yin') bad.push('切飞盘后阴盘没有自动关掉');
+    if (!b.lock || b.on) bad.push('飞盘下阴盘按钮没有置灰/仍在选中');
+    await page.locator('#segJu button[data-v="yin"]').click();
+    await page.waitForTimeout(250);
+    const c = await page.evaluate(() => ({
+      ju: window.App.S.settings.juMethod,
+      on: document.querySelector('#segJu button[data-v="yin"]').classList.contains('on')
+    }));
+    if (c.ju === 'yin' || c.on) bad.push('飞盘下点阴盘没有被拦住');
+    await page.locator('#segPanMode button[data-v="zhuan"]').click();
+    await page.waitForTimeout(250);
+    const d = await page.evaluate(() => ({
+      lock: document.querySelector('#segJu button[data-v="yin"]').classList.contains('lock')
+    }));
+    if (d.lock) bad.push('切回转盘后阴盘按钮仍锁着');
+    await page.evaluate(orig => {
+      const s = window.App.S.settings;
+      s.juMethod = orig.ju;
+      s.flyStar = orig.fs; s.flyGate = orig.fg; s.flyGod = orig.fgo;
+      window.App.S.saveSettings();
+    }, orig);
+  }, '飞盘 × 阴盘互斥');
+
   if (errs.length) bad.push('运行期报错 → ' + errs.join(' | '));
   await browser.close();
   if (bad.length) { console.log('✗ 探针未过：'); bad.forEach(x => console.log('   - ' + x)); process.exit(1); }
-  console.log('✓ 运行时探针全过（加载 / 起盘 / 下一时辰 / 串星课弹窗 / 串星三档与口径勾选 / 对齐尺寸阴影 / 阴盘印章 / 插件页清单·拨杆·展开）');
+  console.log('✓ 运行时探针全过（加载 / 起盘 / 下一时辰 / 串星课弹窗 / 串星三档与口径勾选 / 对齐尺寸阴影 / 阴盘印章 / 插件页清单·拨杆·展开 / 飞盘×阴盘互斥）');
 })();

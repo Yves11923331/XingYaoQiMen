@@ -94,7 +94,7 @@
      ⚠ 自选局 / 随机一局是**手动指定局数**，定局法对它们无效 —— 跟拆补、置闰对自选局
        无效是同一条口径；四层（日/月/年家）也各走各的定局，不受这里影响。 */
   function yinJuOn() {
-    return S.settings.juMethod === 'yin' && state.layer === 'shi' && state.mode !== 'manual';
+    return S.settings.juMethod === 'yin' && !flyMode() && state.layer === 'shi' && state.mode !== 'manual';
   }
   /* 盘式选项（星/门/神 各转/飞 + 星门顺逆 + 八神顺逆 + 阳遁神名） */
   /* 是不是飞盘（星/门/神 任一开了飞） */

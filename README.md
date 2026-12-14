@@ -6,21 +6,28 @@
 
 [![Build APK](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml/badge.svg)](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-3.5.0-orange)
+![Version](https://img.shields.io/badge/version-3.5.3-orange)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(minSdk%2029)-blue)
 
 > 接手 / AI 开发：先看 [项目地图](项目地图.md) —— 任务 → 文件索引，按需读 1–3 个文件，不要全量扫描。
 
 ## 下载
 
-最新版 **3.5.0（255）**，已签名、可直接覆盖安装：
+最新版 **3.5.3（258）**，已签名、可直接覆盖安装：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| [`dist/星曜奇门-3.5.0.apk`](dist/星曜奇门-3.5.0.apk) | 815667 bytes | `0ff012e86a519a059b4b354748237700345d3b1f8baded34a5dd80cdc0a7ee70` |
+| [`dist/星曜奇门-3.5.3.apk`](dist/星曜奇门-3.5.3.apk) | 819835 bytes | `2eac55faa37bbcc2269f11a66cce3265e9cbc1905cf6b65fd78992ef8be53269` |
 
 > 包名 `com.momen.xingyaoqimen`，minSdk 29（Android 10+）。
 > 自行构建见文末「构建」；签名密钥不入库，按说明自备即可。
+
+## 3.5.3 主要变化
+
+- **终端插件**：设置 → 插件新增「终端」。打开后，盘面截图整张换成黑客终端日志海报（ASCII 横幅 / 系统日志 / 代码式逐宫记录 / ANSI 彩色）；只接管导出图，默认关，屏幕仍是九宫盘。
+- **飞盘 × 阴盘互斥**：盘式切到飞盘（或九星 / 八门 / 八神任一分项走飞）会自动关闭阴盘并置灰定局法里的「阴盘」；飞盘下点阴盘会被拦住，切回转盘后可再选。表现与「飞盘 × 盘面同显」一致。
+- 修复：终端海报里八卦符 ☰…☷ 与中宫 ○ 的宽度，避免压到后面的五行字；插件清单同步为 6 项。
+- 本版 versionCode 为 258，可直接覆盖安装。
 
 ## 3.5.0 主要变化
 
@@ -150,10 +157,12 @@
 |---|---|
 | 长生尺 | 每宫补一条十二长生尺：天盘干、地盘干各一轨，十二阶成刻度，点亮所临之阶；按标准盘几何排，阴盘不适配 |
 | 浑仪 | 截图整张换成浑仪盘：八宫占八向、五层成五环，星曜按真实方位落在外环 |
+| 终端 | 截图整张换成黑客终端海报：ASCII 横幅 + 系统日志 + 代码式盘面记录；只接管导出图 |
 | 日月年家 | 打开后起盘页出现「时家 / 日家 / 月家 / 年家」四层切换 |
 | 墓星 | 星门临墓之地生一枚墓星：黑色墓碑角标，与空亡 / 马星同一行，一宫最多一枚；只标其象，不改事物本义 |
-| 四柱 | 抬头四柱换一种排法：五行色、发丝框、柱间竖线 |
 | 虚实法 | 四柱地支与宫位纳支对照：有支的宫（实）宫卡边框加深，没有的（虚）变浅；中五恒虚 |
+
+> 四柱排法不在插件清单里，收在「设置 → 排法 → 四柱」；插件清单以「设置 → 插件」实际显示为准。
 
 <p align="center"><img src="docs/screenshots/plugins.png" width="46%" alt="插件设置"></p>
 

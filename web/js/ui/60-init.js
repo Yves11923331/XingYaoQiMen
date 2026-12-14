@@ -440,6 +440,15 @@
       if (!box) return;
       Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.dataset.v === val); });
     }
+    /* 定局法分段：阴盘在飞盘下置灰并锁定（与「飞盘 × 盘面同显」同一套表现）。 */
+    function syncJuButtons() {
+      var box = $('segJu');
+      if (!box) return;
+      Array.prototype.forEach.call(box.children, function (b) {
+        b.classList.toggle('on', b.dataset.v === S.settings.juMethod);
+        if (b.dataset.v === 'yin') b.classList.toggle('lock', flyMode());
+      });
+    }
     function syncPanOpts() {
       var mode = panMode();
       setSeg($('segPanMode'), mode);
@@ -464,6 +473,13 @@
       var lp = $('segPanLesson');
       if (lp) Array.prototype.forEach.call(lp.children, function (b) { b.classList.toggle('lock', flyMode()); });
       setSeg($('segPanLesson'), panLessonSrc());
+      /* ★ 2026-12-14 用户：飞盘与阴盘互斥，表现照「飞盘 × 盘面同显」——
+         切到飞盘（含任一分项走飞）自动把定局法从阴盘收回拆补并存档，阴盘按钮置灰。 */
+      if (flyMode() && S.settings.juMethod === 'yin') {
+        S.settings.juMethod = 'chaibu';
+        S.saveSettings();
+      }
+      syncJuButtons();
       setSeg($('segSizhu'), (+S.settings.sizhu === 1) ? '1' : '0');
       setSeg($('segGodDir'), S.settings.godDir === 'yang' ? 'yang' : 'yinyang');
       setSeg($('segGouChen'), (S.settings.gouChen === 'on' || S.settings.gouChen === true) ? 'on'
@@ -475,21 +491,27 @@
       var b = e.target.closest('button'); if (!b) return;
       var fei = b.dataset.v === 'fei';
       var hadLesson = panLessonOn();
+      var hadYin = S.settings.juMethod === 'yin';
       PAN_KEYS.forEach(function (k) { S.settings[k] = fei; });
       S.saveSettings();
       syncPanOpts();
-      afterPanOpt(fei
+      var msg = fei
         ? (hadLesson && !panLessonOn() ? '已切到飞盘 · 盘面同显已关（仅限转盘）' : '已切到飞盘')
-        : '已切到转盘');
+        : '已切到转盘';
+      if (hadYin && S.settings.juMethod !== 'yin') msg += ' · 阴盘已关（与飞盘互斥）';
+      afterPanOpt(msg);
     });
     /* 分项微调：星 / 门 / 神 各自转↔飞 */
     [['segFlyStar', 'flyStar'], ['segFlyGate', 'flyGate'], ['segFlyGod', 'flyGod']].forEach(function (pair) {
       $(pair[0]).addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         var hadLesson = panLessonOn();
+        var hadYin = S.settings.juMethod === 'yin';
         S.settings[pair[1]] = b.dataset.v === '1'; S.saveSettings();
         syncPanOpts();
-        afterPanOpt(hadLesson && !panLessonOn() ? '盘式已改 · 盘面同显已关（仅限转盘）' : '盘式已改');
+        var msg = hadLesson && !panLessonOn() ? '盘式已改 · 盘面同显已关（仅限转盘）' : '盘式已改';
+        if (hadYin && S.settings.juMethod !== 'yin') msg += ' · 阴盘已关（与飞盘互斥）';
+        afterPanOpt(msg);
       });
     });
     /* 排法 · 盘面同显串星课（仅限转盘：飞盘下这一格置灰，点了给提示、不改设置） */
@@ -635,13 +657,15 @@
 
     /* 定局法：拆补 / 置闰 / 阴盘（2026-11-02 用户把阴盘从起盘页升级到这里） */
     var JU_NAME = { chaibu: '拆补法', zhirun: '置闰法', yin: '阴盘（数字定局）' };
-    Array.prototype.forEach.call($('segJu').children, function (b) {
-      b.classList.toggle('on', b.dataset.v === S.settings.juMethod);
-    });
+    syncJuButtons();
     $('segJu').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v === 'yin' && flyMode()) {
+        toast('阴盘与飞盘互斥：先把盘式切回转盘');
+        return;
+      }
       S.settings.juMethod = b.dataset.v; S.saveSettings();
-      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+      syncJuButtons();
       toast('定局法：' + (JU_NAME[b.dataset.v] || b.dataset.v));
       renderHome();
       /* 悄悄重排，别切页 —— 切页会把设置页的滚动位置清零（见 recastQuiet 注释）。
@@ -679,7 +703,7 @@
         + '冬至后阳遁、夏至后阴遁。</p>'
         + '<p class="docp">地盘从局宫起飞布三奇六仪（阳遁顺飞、阴遁逆飞，中五干寄坤二）；'
         + '值符星、值使门由旬首落宫取；天盘随九星旋转、八门另旋、八神阳顺阴逆；另出<b>暗干</b>（排在宫内「星曜」那一行的位置，与标准盘同一套行）。'
-        + '转 / 飞、顺逆这些盘式开关对阴盘一律无效。</p></div>'
+        + '阴盘与飞盘互斥（切到飞盘会自动关掉阴盘）；转 / 飞、顺逆这些盘式开关对阴盘一律无效。</p></div>'
         + '<button class="btn" style="width:100%;margin-top:12px" id="btnJuDocOk">知道了</button>';
       openSheet(html);
       $('btnJuDocOk').addEventListener('click', closeSheet);
