@@ -1,60 +1,30 @@
-/* ============================================================================
- * 插件 · 终端（plugins/terminal.js）
- * ----------------------------------------------------------------------------
- * 跟浑仪同一类：声明 poster 钩子，**只接管导出截图**，屏幕端仍是九宫盘。
- * 2026-12-14 定版（用户选了 A）：黑客终端日志流 —— ASCII 横幅 + 系统日志，
- * 终端符号搭结构、盘面符号当内容，彩色 ANSI。
- *
- * 已对齐：
- *   · 固定 1000 × 1370（dpr 2），不做 3×3 九宫格
- *   · 宫位按方位顺时针：坎1 → 艮8 → 震3 → 巽4 → 离9 → 坤2 → 兑7 → 乾6，中5最后
- *   · 完整字段：八神/九星/八门、天盘/地盘干、寄干、值符/值使/空亡/驿马、星曜
- *   · 不输出格局；保留顶部命令、横幅、底部 $ 光标与 [EOF]
- *   · 已选版式：终端入侵日志（hacker）
- * ========================================================================== */
+/* 终端 · 导出专用。固定 1000 × 1370 @2x，八方从北顺时针读，中宫收尾。 */
 (function (root) {
   'use strict';
 
   var W = 1000, H = 1370, SCALE = 2;
   var ORDER = [1, 8, 3, 4, 9, 2, 7, 6, 5];
-  var TRIGRAM = { 1: '☵', 2: '☷', 3: '☳', 4: '☴', 5: '○', 6: '☰', 7: '☱', 8: '☶', 9: '☲' };
-  var SYSTEM_CN = { chaibu: '拆补', zhirun: '置闰', maoshan: '茅山', yinpan: '阴盘', xinpan: '心盘' };
-  var MONO = '"JetBrains Mono","DejaVu Sans Mono","SFMono-Regular",Menlo,Consolas,"Courier New","Droid Sans Mono",monospace';
-  var CJK = '"Noto Sans CJK SC","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
-  var FONT = MONO + ',' + CJK;
-
-  var BANNER_STD = [
-    '__  _____ _   _  ______   __ _    ___  ',
-    '\\ \\/ /_ _| \\ | |/ ___\\ \\ / // \\  / _ \\ ',
-    ' \\  / | ||  \\| | |  _ \\ V // _ \\| | | |',
-    ' /  \\ | || |\\  | |_| | | |/ ___ \\ |_| |',
-    '/_/\\_\\___|_| \\_|\\____| |_/_/   \\_\\___/ '
-  ];
-
+  // 三爻从上往下读，阳爻为 1。画线代替字体里的卦符，避免手机缺字或压字。
+  var LINES = ['', '010', '000', '001', '110', '', '111', '011', '100', '101'];
+  var SHAN = '子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬';
+  var SYSTEM_CN = { chaibu: '拆补', zhirun: '置闰', maoshan: '茅山', manual: '手动', yinpan: '阴盘', xinpan: '心盘' };
+  var MONO = '"DejaVu Sans Mono","Droid Sans Mono",Menlo,Consolas,monospace';
+  var SANS = '"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
+  var SERIF = '"QM Serif","Noto Serif CJK SC","Songti SC",serif';
   var T = {
-    fg: '#c6d1cd', bright: '#f4fff8', dim: '#6a7e75', faint: '#3c5147',
-    green: '#4dff9a', cyan: '#4be3ff', blue: '#6ea8ff', yellow: '#ffe066',
-    red: '#ff6b81', magenta: '#ff79c6', purple: '#b392f0', orange: '#ffb86c',
-    el: { '木': '#4dff9a', '火': '#ff7b81', '土': '#ffe066', '金': '#e6edf3', '水': '#4be3ff' }
+    bg: '#030e11', fg: '#e0fff4', label: '#90bdb6', dim: '#638f8a', line: '#234542',
+    mint: '#56ffbb', cyan: '#64eafa', gold: '#ffd187', red: '#ff786c', violet: '#c6afff',
+    el: { '木': '#66efad', '火': '#ff8576', '土': '#efbc76', '金': '#e3eaea', '水': '#62cffa' }
   };
-
-  var LAYOUTS = {
-    hacker: {
-      label: '终端入侵日志',
-      bg: '#040806', glow: 'rgba(52,255,143,.12)', rule: '#1b3a2b',
-      fs: 17, lineH: 30, margin: 40,
-      banner: 'std', bannerFs: 36, bannerGap: 38, bannerGlow: 'rgba(62,255,170,.38)',
-      bannerColors: ['#63ffae', '#5bffbd', '#4ff6d1', '#44e8ff', '#3ed5ff']
-    }
-  };
-  var DEFAULT_LAYOUT = 'hacker';
-
+  var LAYOUTS = { hacker: { label: '星曜终端', bg: T.bg } };
   /* ───────────────────────── 数据 ───────────────────────── */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function hex2(n) { return '0x' + (n < 16 ? '0' : '') + n.toString(16).toUpperCase(); }
   function fmtTime(inp) {
     if (!inp) return '';
-    return inp.y + '-' + pad(inp.m) + '-' + pad(inp.d) + ' ' + pad(inp.h) + ':' + pad(inp.mi);
+    if (inp.layer === 'nian') return String(inp.y);
+    if (inp.layer === 'yue') return inp.y + ' 节气月序 ' + pad(inp.m);
+    var date = inp.y + '-' + pad(inp.m) + '-' + pad(inp.d);
+    return inp.layer === 'ri' ? date : date + ' ' + pad(inp.h) + ':' + pad(inp.mi);
   }
   function modeText(chart) {
     if (chart.yinpan) return '阴盘';
@@ -83,6 +53,8 @@
       if (p.dutyGate) zhiShiPal = palName;
       cells[p.pal] = {
         name: Q.PAL_NAME[p.pal] || '',
+        direction: Q.PAL_DIR[p.pal],
+        hidden: (Q.STEM[p.agan] || '') + (Q.STEM[p.agan2] || ''),
         wx: p.wuxing || '',
         deity: Q.DEITY[p.deity] || '',
         star: p.star ? Q.starLabel(p.star, !!(chart.fly && chart.fly.star)) : '',
@@ -108,351 +80,331 @@
       yuan: ju.yuanName || '',
       ju: ju.juText || '',
       fuTou: ju.fuTou || '',
-      system: SYSTEM_CN[ju.system] || ju.system || '',
+      system: chart.layer ? '' : SYSTEM_CN[ju.system] || ju.system || '',
       zhiFu: meta.zhiFuStar || '', zhiShi: meta.zhiShiGate || '',
       zhiFuPal: zhiFuPal, zhiShiPal: zhiShiPal,
       xunShou: meta.xunShou || '', xunKong: meta.xunKong || '',
       lat: starMap ? starMap.lat : null, lon: starMap ? starMap.lon : null,
-      starCount: starMap && starMap.all ? starMap.all.length : 0,
-      hasStars: !!(starMap && starMap.all)
+      stars: (starMap && starMap.all) || [],
+      hasStars: !!(starMap && starMap.all),
+      yinpan: !!chart.yinpan
     };
   }
 
-  /* ───────────────────────── 等宽字符网格 ───────────────────────── */
-  function isWide(c) {
-    return c >= 0x1100 && (
-      c <= 0x115F || c === 0x2329 || c === 0x232A ||
-      /* 八卦符 ☰…☷ 字形比等宽一格宽（17px：15.24px > 10.23px），按 2 格计，避免压到后面的五行字；
-         中宫的占位 ○（U+25CB）在 Android 回退字体里同样比一格宽，也按 2 格计 */
-      (c >= 0x2630 && c <= 0x2637) || c === 0x25CB ||
-      (c >= 0x2E80 && c <= 0xA4CF && c !== 0x303F) ||
-      (c >= 0xAC00 && c <= 0xD7A3) ||
-      (c >= 0xF900 && c <= 0xFAFF) ||
-      (c >= 0xFE30 && c <= 0xFE4F) ||
-      (c >= 0xFF00 && c <= 0xFF60) ||
-      (c >= 0xFFE0 && c <= 0xFFE6) ||
-      (c >= 0x20000 && c <= 0x3FFFD)
-    );
+  /* 文字按实际字宽排，宫位用固定列宽。数字和命令走等宽字体，盘名用随包宋体。 */
+  function write(g, str, x, y, size, color, font, bold, align, limit) {
+    g.font = (bold ? '700 ' : '400 ') + size + 'px ' + (font || SANS);
+    g.textAlign = align || 'left';
+    g.fillStyle = color;
+    g.fillText(str, x, y, limit || W);
   }
-  function colOf(ch) { return isWide(ch.charCodeAt(0)) ? 2 : 1; }
-  function colsOf(text) {
-    var n = 0;
-    for (var i = 0; i < text.length; i++) n += colOf(text.charAt(i));
-    return n;
+  function command(g, y, parts) {
+    var x = 36;
+    [['root@xingyao', T.mint], [':', T.label], ['~', T.cyan], ['# ', T.fg]].concat(parts).forEach(function (p) {
+      write(g, p[0], x, y, 22, p[1], MONO, true);
+      x += g.measureText(p[0]).width;
+    });
+    return x;
   }
-  function rep(ch, n) { return n > 0 ? new Array(n + 1).join(ch) : ''; }
-  function partsCols(parts) {
-    var n = 0;
-    parts.forEach(function (p) { n += colsOf(typeof p === 'string' ? p : p.t); });
-    return n;
+  function rect(g, x, y, w, h, color) {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
   }
-  function measureCw(g, fs) {
-    g.save();
-    g.font = '400 ' + fs + 'px ' + FONT;
-    var w = g.measureText('M').width;
-    g.restore();
-    return w;
+  function circle(g, x, y, r, color, fill) {
+    g.beginPath();
+    g.arc(x, y, r, 0, 2 * Math.PI);
+    if (fill) { g.fillStyle = color; g.fill(); }
+    else { g.strokeStyle = color; g.stroke(); }
   }
-  function drawParts(g, parts, col, baseline, cw, x0, fs, glow) {
-    var c = col;
-    g.save();
-    if (glow) { g.shadowColor = glow.color; g.shadowBlur = glow.blur || 12; }
-    for (var p = 0; p < parts.length; p++) {
-      var part = parts[p];
-      if (typeof part === 'string') part = { t: part, c: T.fg };
-      var text = part.t;
-      g.font = (part.w || 400) + ' ' + fs + 'px ' + FONT;
-      g.fillStyle = part.c || T.fg;
-      g.textAlign = 'left';
-      g.textBaseline = 'alphabetic';
-      for (var i = 0; i < text.length; i++) {
-        var ch = text.charAt(i);
-        g.fillText(ch, x0 + c * cw, baseline);
-        c += colOf(ch);
+  function halo(g, x, y, r, color) {
+    var grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    rect(g, x - r, y - r, r * 2, r * 2, grad);
+  }
+  function trigram(g, pal, x, y, w, color) {
+    if (pal === 5) {
+      circle(g, x, y, w * 0.37, color);
+      circle(g, x, y, w * 0.14, color, true);
+      return;
+    }
+    for (var i = 0; i < 3; i++) {
+      var top = y + (i - 1) * w / 4 - w / 14;
+      if (LINES[pal][i] === '1') rect(g, x - w / 2, top, w, w / 7, color);
+      else {
+        rect(g, x - w / 2, top, w * 0.41, w / 7, color);
+        rect(g, x + w * 0.09, top, w * 0.41, w / 7, color);
       }
     }
-    g.restore();
-    return c;
-  }
-  function tagName(name) {
-    return name.length >= 4 ? name : (' ' + name + ' ').slice(0, 4);
-  }
-  function tag(parts, name, color) {
-    return parts.concat([
-      { t: '[', c: T.dim },
-      { t: tagName(name), c: color, w: 700 },
-      { t: '] ', c: T.dim }
-    ]);
-  }
-  function kv(parts, key, value, color) {
-    parts.push({ t: key + ' ', c: T.dim });
-    parts.push({ t: value, c: color || T.bright });
-    return parts;
-  }
-  function sampleText(parts, key, value, color) {
-    parts.push({ t: key, c: T.dim });
-    parts.push({ t: ':', c: T.dim });
-    parts.push({ t: value, c: color || T.bright });
-    return parts;
   }
 
-  /* ───────────────────────── 公共绘制 ───────────────────────── */
-  function paintBg(g, cfg) {
-    g.fillStyle = cfg.bg;
-    g.fillRect(0, 0, W, H);
-    var gr = g.createRadialGradient(W * 0.5, 80, 10, W * 0.5, 80, 820);
-    gr.addColorStop(0, cfg.glow);
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, W, H);
-  }
-  function drawRule(g, color, y, cw, x0, totalCols, fs) {
-    drawParts(g, [{ t: rep('─', totalCols), c: color }], 0, y, cw, x0, fs);
-  }
-  function bannerLines() {
-    return BANNER_STD.map(function (s) { return s.replace(/\s+$/g, ''); });
-  }
-  function drawBanner(g, cfg, kind, startY) {
-    var lines = bannerLines();
-    var bCw = measureCw(g, cfg.bannerFs);
-    var maxLen = 0;
-    lines.forEach(function (l) { if (l.length > maxLen) maxLen = l.length; });
-    var x0 = (W - maxLen * bCw) / 2;
-    lines.forEach(function (line, i) {
-      var p = {
-        t: line,
-        c: cfg.bannerColors[i % cfg.bannerColors.length],
-        w: 700
-      };
-      drawParts(g, [p], 0, startY + i * cfg.bannerGap, bCw, x0, cfg.bannerFs,
-        { color: cfg.bannerGlow, blur: 14 });
-    });
-  }
-  function astroLabel(a, full) { return (full ? a.name : a.short) || '-'; }
-  function markerParts(cell) {
-    var out = [];
-    if (cell.dutyStar) out.push({ t: '值符', c: T.yellow });
-    if (cell.dutyGate) out.push({ t: '值使', c: T.yellow });
-    if (cell.kong) out.push({ t: '空亡', c: T.red });
-    if (cell.ma) out.push({ t: '驿马', c: T.blue });
-    return out;
-  }
-  function arrayParts(items, sep) {
-    var out = [{ t: '[', c: T.dim }];
-    items.forEach(function (it, i) {
-      if (i) out.push({ t: sep || ',', c: T.dim });
-      if (typeof it === 'string') out.push({ t: it, c: T.bright });
-      else out.push(it);
-    });
-    out.push({ t: ']', c: T.dim });
-    return out;
-  }
-  function astroColorParts(cell) {
-    var full = cell.astro.length <= 3;
-    return cell.astro.map(function (a) {
-      return { t: astroLabel(a, full), c: a.up ? T.blue : T.faint };
-    });
-  }
-  function drawTokensWrap(g, tokens, startCol, startY, maxCols, lineH, contCol, cw, x0, fs) {
-    var col = startCol, y = startY;
-    tokens.forEach(function (tk) {
-      if (col > startCol && col + tk.w > maxCols) {
-        y += lineH;
-        col = contCol;
-      }
-      drawParts(g, tk.parts, col, y, cw, x0, fs);
-      col += tk.w;
-    });
-    return { y: y, col: col };
-  }
-  function makeToken(parts) { return { parts: parts, w: partsCols(parts) }; }
-  function cmdPrompt(parts) {
-    return parts.concat([
-      { t: 'root@xingyao', c: T.green, w: 700 },
-      { t: ':', c: T.dim },
-      { t: '~', c: T.cyan },
-      { t: '#', c: T.bright, w: 700 },
-      { t: ' ', c: T.fg }
-    ]);
-  }
-
-  /* ───────────────────────── 布局 A：黑客终端日志 ───────────────────────── */
-  function renderHacker(g, d, cfg) {
-    var fs = cfg.fs, lineH = cfg.lineH;
-    var cw = measureCw(g, fs);
-    var totalCols = Math.floor((W - 2 * cfg.margin) / cw);
-    var x0 = (W - totalCols * cw) / 2;
-    var ver = versionText();
-    function put(parts, y, col) { return drawParts(g, parts, col || 0, y, cw, x0, fs); }
-    function putCentered(parts, y) {
-      var w = partsCols(parts);
-      return put(parts, y, Math.max(0, Math.round((totalCols - w) / 2)));
-    }
-    function putRight(parts, y, endCol) {
-      return put(parts, y, Math.max(0, endCol - partsCols(parts) + 1));
-    }
-
-    /* 顶栏 */
-    put([
-      { t: '[ ', c: T.dim }, { t: 'tty0', c: T.green, w: 700 }, { t: ' ]', c: T.dim },
-      { t: ' :: ', c: T.dim }, { t: 'xingyao-qimen', c: T.bright, w: 700 },
-      { t: ' ' + ver, c: T.dim }
-    ], 54, 0);
-    putRight([
-      { t: 'ANSI', c: T.cyan }, { t: ' :: ', c: T.dim }, { t: 'root@xingyao', c: T.green }
-    ], 54, totalCols - 1);
-    drawRule(g, cfg.rule, 70, cw, x0, totalCols, fs);
-
-    /* ASCII 横幅 */
-    drawBanner(g, cfg, 'std', 110);
-    var subY = 110 + 4 * cfg.bannerGap + 42;
-    putCentered([
-      { t: '[ ', c: T.dim }, { t: 'XINGYAO QIMEN', c: T.bright, w: 700 }, { t: ' ]', c: T.dim },
-      { t: ' :: ', c: T.dim }, { t: ver || 'v?', c: T.yellow },
-      { t: ' :: ', c: T.dim }, { t: d.mode, c: T.cyan }
-    ], subY);
-
-    /* 提示符 */
-    var promptY = subY + 42;
-    var arg = d.time ? '"' + d.time + '"' : '--manual';
-    put(cmdPrompt([]).concat([
-      { t: './qimen', c: T.cyan, w: 700 },
-      { t: ' cast ', c: T.bright },
-      { t: arg, c: T.yellow },
-      { t: ' --trace ', c: T.dim },
-      { t: '--ansi', c: T.dim }
-    ]), promptY, 0);
-
-    /* 系统日志 */
-    var logs = [];
-    logs.push(tag([], 'boot', T.purple).concat([
-      { t: 'xingyao-qimen', c: T.bright, w: 700 }, { t: ' ' + ver, c: T.dim },
-      { t: ' :: ', c: T.dim }, { t: d.mode, c: T.cyan }
-    ]));
-    logs.push(tag([], 'ok', T.green).concat(kv([], '时间', d.time || '手动')));
-    logs.push(tag([], 'ok', T.green).concat(kv([], '四柱', d.pillars.join(' '), T.bright)));
-    logs.push(tag([], 'ok', T.green).concat(kv([], '节气', [d.season, d.yuan].filter(Boolean).join(' · ') || '-', T.cyan))
-      .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '局', d.ju || '-')));
-    logs.push(tag([], 'ok', T.green).concat(kv([], '值符', (d.zhiFu || '-') + (d.zhiFuPal ? '@' + d.zhiFuPal : '')))
-      .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '值使', (d.zhiShi || '-') + (d.zhiShiPal ? '@' + d.zhiShiPal : ''))));
-    logs.push(tag([], 'ok', T.green).concat(kv([], '旬首', d.xunShou || '-'))
-      .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '旬空', d.xunKong || '-')));
-    if (d.fuTou || d.system) {
-      logs.push(tag([], 'ok', T.green).concat(kv([], '符头', d.fuTou || '-'))
-        .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '法', d.system || '-')));
-    }
-    logs.push(tag([], 'info', T.cyan).concat(kv([], '星曜', d.hasStars ? d.starCount + ' 颗' : '-'))
-      .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '观测', latText(d.lat, d.lon) || '-', T.dim)));
-    logs.push(tag([], 'scan', T.blue).concat(kv([], '宫位', '9'))
-      .concat([{ t: ' :: ', c: T.dim }]).concat(kv([], '方位', '顺时针')));
-    logs.push(tag([], 'scan', T.blue).concat([
-      { t: '[', c: T.dim }, { t: rep('█', 20), c: T.green }, { t: '] ', c: T.dim },
-      { t: '9/9', c: T.bright, w: 700 }, { t: ' :: ', c: T.dim }, { t: '100%', c: T.green, w: 700 }
-    ]));
-
-    var logStart = promptY + 40;
-    logs.forEach(function (ln, i) { put(ln, logStart + i * lineH, 0); });
-    var afterLog = logStart + logs.length * lineH;
-    drawRule(g, cfg.rule, afterLog + 6, cw, x0, totalCols, fs);
-
-    /* 顺序注释 */
-    var orderY = afterLog + 6 + lineH + 4;
-    put([
-      { t: '// ', c: T.dim },
-      { t: 'order ', c: T.cyan },
-      { t: '坎1 -> 艮8 -> 震3 -> 巽4 -> 离9 -> 坤2 -> 兑7 -> 乾6 -> 中5', c: T.dim }
-    ], orderY, 0);
-
-    /* 逐宫记录：一行代码式日志，必要时自动换行 */
-    var recY = orderY + lineH + 6;
-    ORDER.forEach(function (pal) {
-      var cell = d.cells[pal] || {};
-      var prefix = tag([], 'ok', T.green).concat([
-        { t: hex2(pal), c: T.dim }, { t: ' ', c: T.dim },
-        { t: (cell.name || '') + pal, c: T.bright, w: 700 },
-        { t: TRIGRAM[pal] || '', c: T.cyan },
-        { t: cell.wx || '-', c: T.el[cell.wx] || T.fg },
-        { t: ' ', c: T.dim }, { t: '{', c: T.dim }, { t: ' ', c: T.dim }
-      ]);
-      var fields = [];
-      function pushField(parts) { fields.push(parts); }
-      pushField(sampleText([], '神', cell.deity || '-', T.magenta));
-      pushField(sampleText([], '星', cell.star || '-', T.cyan));
-      pushField(sampleText([], '门', cell.gate || '-', T.green));
-      pushField(sampleText([], '天', cell.heaven || '-', T.bright));
-      pushField(sampleText([], '地', cell.earth || '-', T.yellow));
-      var ji = cell.mid || cell.earth2;
-      if (ji) pushField(sampleText([], '寄', ji, T.dim));
-      var marks = markerParts(cell);
-      pushField([{ t: '标', c: T.dim }, { t: ':', c: T.dim }].concat(arrayParts(marks, ',')));
-      pushField([{ t: '曜', c: T.dim }, { t: ':', c: T.dim }].concat(arrayParts(astroColorParts(cell), ',')));
-
-      var tokens = [makeToken(prefix)];
-      fields.forEach(function (field, i) {
-        var parts = field.slice();
-        if (i < fields.length - 1) parts.push({ t: ',', c: T.dim });
-        tokens.push(makeToken(parts));
+  /* 引擎以北为 0°，南上投影由外层画布统一处理。邻近的星只沿半径错开。 */
+  function drawOrbit(g, stars) {
+    var placed = [];
+    stars.forEach(function (s) {
+      if (!Number.isFinite(s.az)) return;
+      var angle = s.az * Math.PI / 180, x, y;
+      [149, 158, 140].some(function (r) {
+        x = r * Math.sin(angle);
+        y = -r * Math.cos(angle);
+        return placed.every(function (p) { return Math.hypot(x - p.x, y - p.y) >= 9; });
       });
-      tokens.push(makeToken([{ t: ' ', c: T.dim }, { t: '}', c: T.dim }]));
-      var res = drawTokensWrap(g, tokens, 0, recY, totalCols, lineH, 10, cw, x0, fs);
-      recY = res.y + lineH + 2;
+      placed.push({ x: x, y: y });
+      if (s.up) {
+        halo(g, x, y, 16, '#48ffbccc');
+        circle(g, x, y, 3.5, T.fg, true);
+      } else {
+        circle(g, x, y, 3.5, T.bg, true);
+        circle(g, x, y, 3.5, T.label);
+      }
     });
-
-    /* 收尾 */
-    var doneY = Math.min(recY + 6, H - 150);
-    put(tag([], 'done', T.green).concat([
-      { t: '9/9 palaces parsed :: ', c: T.dim },
-      { t: 'exit 0', c: T.green, w: 700 }
-    ]), doneY, 0);
-    put([
-      { t: '// ', c: T.dim },
-      { t: '曜名暗显 = 沉', c: T.dim }, { t: ' · ', c: T.dim },
-      { t: '标 = 角标', c: T.dim }
-    ], doneY + 26, 0);
-
-    /* 尾部提示符 + [EOF] */
-    var footerY = H - 46;
-    var p = cmdPrompt([]);
-    put(p, footerY, 0);
+  }
+  function drawCompass(g, d) {
+    var deg = Math.PI / 180;
+    // 字心跟着罗盘转，字面回正。二十四山与宫名共用同一方向。
+    function label(text, az, radius, size, color) {
+      g.save();
+      g.translate(0, -radius);
+      g.rotate(-Math.PI - az * deg);
+      write(g, text, 0, size * 0.36, size, color, SERIF, true, 'center');
+      g.restore();
+    }
     g.save();
-    g.fillStyle = T.bright;
-    g.fillRect(x0 + (partsCols(p) + 1) * cw, footerY - fs + 2, cw - 1.5, fs);
+    g.translate(758, 309);
+    // 上南下北、左东右西。卦爻、二十四山、值符值使、北针和星点整体转半圈。
+    g.rotate(Math.PI);
+    halo(g, 0, 0, 268, '#0c6556');
+    [40, 68, 104, 132, 149, 165, 179, 185].forEach(function (r) {
+      circle(g, 0, 0, r, r === 149 ? '#2e6159' : '#499483');
+    });
+    for (var i = 0; i < 180; i++) {
+      var major = i % 5 === 0;
+      rect(g, -0.65, -178, 1.3, major ? 11 : 5, major ? T.mint : '#519182');
+      g.rotate(2 * deg);
+    }
+    for (var j = 0; j < 24; j++) {
+      label(SHAN[j], j * 15, 118, 17, j % 3 ? T.label : T.gold);
+      g.rotate(7.5 * deg);
+      rect(g, -0.5, -132, 1, j % 3 === 1 ? 92 : 28, '#377366');
+      g.rotate(7.5 * deg);
+    }
+    ORDER.slice(0, 8).forEach(function (pal, k) {
+      var c = d.cells[pal];
+      var color = c.dutyStar ? T.gold : c.dutyGate ? T.cyan : T.mint;
+      if (c.dutyStar || c.dutyGate) {
+        g.beginPath();
+        g.arc(0, 0, 102, -112 * deg, -68 * deg);
+        g.arc(0, 0, 41, -68 * deg, -112 * deg, true);
+        g.closePath();
+        g.fillStyle = color + '20'; g.fill();
+        g.strokeStyle = color; g.stroke();
+      }
+      trigram(g, pal, 0, -86, 33, color);
+      label(c.name, k * 45, 54, 19, T.fg);
+      rect(g, -1, -191, 2, 13, T.mint);
+      g.rotate(45 * deg);
+    });
+    // 朱砂北针，盘心阴阳鱼。
+    g.beginPath(); g.moveTo(0, -161); g.lineTo(-7, -191); g.lineTo(7, -191); g.closePath();
+    g.fillStyle = T.red; g.fill();
+    drawOrbit(g, d.stars);
+    circle(g, 0, 0, 34, T.bg, true);
+    circle(g, 0, 0, 34, T.gold);
+    g.rotate(-32 * deg);
+    g.beginPath();
+    g.arc(0, 0, 30, -Math.PI / 2, Math.PI / 2);
+    g.arc(0, 15, 15, Math.PI / 2, -Math.PI / 2);
+    g.arc(0, -15, 15, Math.PI / 2, -Math.PI / 2, true);
+    g.fillStyle = T.gold; g.fill();
+    circle(g, 0, -15, 4.8, T.gold, true);
+    circle(g, 0, 15, 4.8, T.bg, true);
     g.restore();
-    putRight([{ t: '[EOF]', c: T.faint }], footerY, totalCols - 1);
   }
 
-  /* ───────────────────────── 主入口 ───────────────────────── */
-  function render(chart, analysis, starMap, opts) {
-    opts = opts || {};
-    var cfg = LAYOUTS.hacker;
+  /* 自绘点阵字标，色带和光晕只铺在标题上。 */
+  function drawBanner(g) {
+    var letters = [
+      ['1100011','1100011','0110110','0011100','0110110','1100011','1100011'],
+      ['1111','0110','0110','0110','0110','0110','1111'],
+      ['1100011','1110011','1111011','1101111','1100111','1100011','1100011'],
+      ['0111110','1100011','1100000','1101111','1100011','1100011','0111110'],
+      ['1100011','1100011','0110110','0011100','0011100','0011100','0011100'],
+      ['0011100','0110110','1100011','1100011','1111111','1100011','1100011'],
+      ['0111110','1100011','1100011','1100011','1100011','1100011','0111110']
+    ];
+    g.save();
+    g.translate(37, 131);
+    var grad = g.createLinearGradient(0, 0, 0, 70);
+    grad.addColorStop(0, '#caffda'); grad.addColorStop(0.48, T.mint); grad.addColorStop(1, '#28d9bc');
+    var x = 0;
+    g.beginPath();
+    letters.forEach(function (rows) {
+      rows.forEach(function (row, i) {
+        for (var j = 0; j < row.length; j++) {
+          if (row[j] === '1') g.rect(x + j * 8, i * 10, 8, 9);
+        }
+      });
+      x += (rows[0].length + 1) * 8;
+    });
+    g.shadowColor = '#1dffab77'; g.shadowBlur = 28;
+    g.fillStyle = grad; g.fill();
+    g.restore();
+    // 右起竖读的小印。
+    g.save();
+    g.translate(502, 166); g.rotate(-0.04);
+    rect(g, -34, -34, 68, 68, '#f45c47');
+    g.strokeStyle = '#521b17'; g.lineWidth = 2; g.strokeRect(-31, -31, 62, 62);
+    ['星','曜','奇','门'].forEach(function (c, i) {
+      write(g, c, i < 2 ? 14 : -14, i % 2 ? 23 : -5, 26, '#34130e', SERIF, true, 'center');
+    });
+    g.restore();
+  }
+  function statusBar(g) {
+    rect(g, 0, 0, W, 51, '#102c2d');
+    function segment(x, color) {
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(x, 0); g.lineTo(x + 17, 25.5); g.lineTo(x, 51); g.lineTo(0, 51);
+      g.fillStyle = color; g.fill();
+    }
+    segment(403, '#1d4d47'); segment(142, T.mint);
+    write(g, '>_ tty1', 32, 33, 22, T.bg, MONO, true);
+    write(g, 'xingyao-qimen ' + versionText(), 179, 32, 18, T.fg, MONO, true, 'left', 217);
+    circle(g, 643, 25, 4, T.mint, true);
+    write(g, 'LOCAL', 660, 32, 18, T.mint, MONO, true);
+    write(g, 'UTF-8  |  ' + W * SCALE + 'x' + H * SCALE, 964, 32, 18, T.label, MONO, false, 'right');
+  }
+  function drawSummary(g, d) {
+    command(g, 94, [['./qimen ', T.cyan], ['cast ', T.fg],
+      [d.time ? '--at ' : '--manual', T.label], [d.time ? '"' + d.time + '"' : '', T.gold],
+      [d.hasStars ? ' --stars' : '', T.mint]]);
+    drawBanner(g);
+    drawCompass(g, d);
+    write(g, d.ju || '—', 36, 262, 48, T.gold, SERIF, true, 'left', 222);
+    write(g, [d.season, d.yuan].filter(Boolean).join(' · '), 274, 258, 27, T.fg, SERIF, true);
+    function field(key, value, x, y, limit, color, font) {
+      write(g, key, x, y, 21, T.label);
+      write(g, value || '—', x + 57, y, 24, color || T.fg, font, true, 'left', limit);
+    }
+    function duty(key, value, palace, x, color) {
+      field(key, value, x, 433, 90, color);
+      if (palace) write(g, '@' + palace, x + 57 + Math.min(90, g.measureText(value || '—').width) + 6, 433, 21, color, MONO);
+    }
+    for (var i = 0; i < 5; i++) write(g, '>', 36, 310 + 41 * i, 22, T.mint, MONO, true);
+    field('盘式', [d.mode, d.system].filter(Boolean).join(' · '), 64, 310, 420, T.cyan);
+    write(g, '四柱', 64, 351, 21, T.label);
+    d.pillars.forEach(function (s, i) {
+      write(g, s, 121 + i * 97, 351, 28, T.fg, SERIF, true, 'left', 88);
+    });
+    field('旬首', d.xunShou, 64, 392, 100);
+    field('旬空', d.xunKong, 250, 392, 79, T.red);
+    field('符头', d.fuTou, 410, 392, 79);
+    duty('值符', d.zhiFu, d.zhiFuPal, 64, T.gold);
+    duty('值使', d.zhiShi, d.zhiShiPal, 295, T.cyan);
+    if (d.hasStars) {
+      field('观测', latText(d.lat, d.lon), 64, 474, 261, T.fg, MONO);
+      field('星曜', String(d.stars.length), 410, 474, 70, T.mint, MONO);
+    } else {
+      field('方位', '上南下北 · 左东右西', 64, 474, 395, T.label);
+    }
+  }
+
+  /* 同宫项目在自己的列里分两行，宫行高度不随星曜数、角标数变化。 */
+  function drawItems(g, items, left, y, width, perLine, size) {
+    var lines = Math.ceil(items.length / perLine);
+    if (lines > 1) perLine = Math.ceil(items.length / lines);
+    items.forEach(function (item, i) {
+      var row = Math.floor(i / perLine);
+      var dy = lines > 1 ? row * 27 - 14 : 0;
+      var slot = width / Math.min(perLine, items.length - row * perLine);
+      write(g, item[0], left + slot * (i % perLine + 0.5), y + dy, size, item[1], SANS, true, 'center', slot - 3);
+    });
+  }
+  function drawRows(g, d) {
+    rect(g, 36, 511, 928, 1, T.line);
+    command(g, 550, [['./qimen ', T.cyan], ['dump ', T.fg], ['--clockwise', T.mint]]);
+    if (d.hasStars) {
+      write(g, '上南下北', 682, 550, 20, T.label);
+      circle(g, 834, 542, 5, T.mint, true);
+      write(g, '升', 851, 550, 20, T.mint);
+      circle(g, 924, 542, 5, T.label);
+      write(g, '沉', 941, 550, 20, T.label);
+    }
+    var xs = [63, 129, 187, 246, 315, 399, 483, 554, 609, 664, 759, 897];
+    rect(g, 0, 569, W, 44, '#123330');
+    var last = d.hasStars ? '星曜' : d.yinpan ? '暗干' : '方位';
+    ['ADDR','卦','宫','五行','八神','九星','八门','天','地','寄','标记',last].forEach(function (key, i) {
+      write(g, key, xs[i], 599, 21, T.label, i === 0 ? MONO : SANS, true, 'center');
+    });
+    ORDER.forEach(function (pal, index) {
+      var c = d.cells[pal], top = 613 + index * 69, y = top + 43;
+      var focus = c.dutyStar ? T.gold : c.dutyGate ? T.cyan : '';
+      if (focus) {
+        rect(g, 0, top, W, 69, focus + '0e');
+        rect(g, 12, top + 12, 4, 45, focus);
+      }
+      for (var x = 36; x < 963; x += 8) rect(g, x, top + 68, 4, 1, T.line);
+      write(g, '0x' + pad(pal), xs[0], y, 20, focus || T.dim, MONO, false, 'center');
+      trigram(g, pal, xs[1], y - 9, 31, T.el[c.wx] || T.fg);
+      write(g, c.name + pal, xs[2], y, 27, T.fg, SERIF, true, 'center');
+      write(g, c.wx, xs[3], y, 22, T.el[c.wx] || T.fg, SANS, false, 'center');
+      var colors = [T.violet, T.cyan, T.mint, T.fg, T.gold, T.label];
+      [c.deity, c.star, c.gate, c.heaven, c.earth, c.mid || c.earth2].forEach(function (s, i) {
+        write(g, s || '-', xs[i + 4], y, 26, s ? colors[i] : T.dim, s ? SANS : MONO, true, 'center', i < 3 ? 72 : 42);
+      });
+      var marks = [];
+      if (c.dutyStar) marks.push(['值符', T.gold]);
+      if (c.dutyGate) marks.push(['值使', T.cyan]);
+      if (c.kong) marks.push(['空亡', T.red]);
+      if (c.ma) marks.push(['驿马', T.violet]);
+      drawItems(g, marks, 704, y, 110, 2, 21);
+      if (!d.hasStars) {
+        write(g, d.yinpan ? c.hidden : c.direction, xs[11], y, 23, T.label, SANS, true, 'center');
+        return;
+      }
+      var compact = c.astro.length > 6;
+      drawItems(g, c.astro.map(function (a) {
+        return [compact ? a.short : a.name, a.up ? T.mint : '#799897'];
+      }), 821, y, 152, compact ? 6 : 3, 21);
+    });
+  }
+  function drawFooter(g) {
+    write(g, '[ OK ]', 36, 1283, 21, T.mint, MONO, true);
+    write(g, '9/9 palaces', 139, 1283, 21, T.fg, MONO);
+    for (var i = 0; i < 36; i++) rect(g, 316 + i * 11, 1267, 8, 16, T.mint);
+    write(g, '100%', 737, 1283, 21, T.mint, MONO, true);
+    write(g, 'exit 0', 964, 1283, 21, T.label, MONO, false, 'right');
+    var x = command(g, 1335, []);
+    halo(g, x + 7, 1327, 24, '#39ffad77');
+    rect(g, x, 1316, 13, 23, T.mint);
+    write(g, '[EOF]', 964, 1335, 21, T.dim, MONO, false, 'right');
+  }
+
+  function render(chart, analysis, starMap) {
     var d = build(chart, starMap);
     var cv = document.createElement('canvas');
     cv.width = W * SCALE; cv.height = H * SCALE;
     var g = cv.getContext('2d');
     g.scale(SCALE, SCALE);
-    g.textBaseline = 'alphabetic';
-    paintBg(g, cfg);
-    renderHacker(g, d, cfg);
+    rect(g, 0, 0, W, H, T.bg);
+    halo(g, 280, 140, 590, '#09342b');
+    statusBar(g);
+    drawSummary(g, d);
+    drawRows(g, d);
+    drawFooter(g);
+    // CRT 扫描线，保留正文的明暗对比。
+    for (var y = 0; y < H; y += 3) rect(g, 0, y, W, 0.5, '#00000026');
     return cv;
   }
 
-  root.TerminalPoster = {
-    render: render,
-    LAYOUTS: LAYOUTS,
-    DEFAULT_LAYOUT: DEFAULT_LAYOUT
-  };
+  root.TerminalPoster = { render: render, LAYOUTS: LAYOUTS, DEFAULT_LAYOUT: 'hacker' };
   if (root.Plugins && root.Plugins.register) {
     root.Plugins.register({
       id: 'terminal',
       name: '终端',
-      brief: '导出图换成黑客终端海报',
+      brief: '导出为带八卦罗盘的终端日志',
       caveat: '只接管导出图 · 屏幕仍是九宫盘',
-      desc: '把截图整张换成<b>黑客终端</b>：ASCII 横幅、系统日志、源码/伪代码式排版，' +
-        '终端符号搭结构、盘面符号当内容；不排 3×3 九宫格、不输出格局。',
-      note: '只接管<b>截图</b>；屏幕仍是九宫盘。关掉即回九宫图。',
-      poster: function (chart, analysis, starMap) {
-        return render(chart, analysis, starMap, {});
-      }
+      desc: '截图用<b>终端日志</b>逐宫列出神、星、门、干与星曜。罗盘上南下北、左东右西，星点按方位角落位，实心为升，空心为沉。',
+      note: '用于<b>单盘截图</b>。浑仪优先，盘面同显和卦象地支面保留原图。',
+      poster: render
     });
   }
-}) (typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== 'undefined' ? window : globalThis);
