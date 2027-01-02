@@ -204,14 +204,10 @@
   }
 
   var API = {
-    GAN: GAN, ZHI: ZHI, SHENGXIAO: SHENGXIAO,
-    MONTH_NAME: MONTH_NAME, DAY_NAME: DAY_NAME,
-    DAY_EPOCH_JDN: DAY_EPOCH_JDN,
+    ZHI: ZHI,
     jdnOf: jdnOf,
-    dayGanZhiIndex: dayGanZhiIndex, yearGanZhiIndex: yearGanZhiIndex,
-    hourZhiIndex: hourZhiIndex, hourGanIndex: hourGanIndex,
-    monthZhiIndex: monthZhiIndex, monthGanIndex: monthGanIndex, monthOrder: monthOrder,
-    lunarFromJD: lunarFromJD, cast: cast, dayJDN: dayJDN,
+    dayGanZhiIndex: dayGanZhiIndex,
+    cast: cast, dayJDN: dayJDN,
   };
   root.Lunar = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

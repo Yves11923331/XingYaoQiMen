@@ -738,12 +738,8 @@
     return (v === true || v === 1) ? 'rand' : 'off';
   }
   function panLessonOn() { return panLessonSrc() !== 'off'; }
-  function lessonOn() {
-    var m = $('xkMini');
-    return !!(m && panLessonOn() && m.style.display !== 'none');
-  }
   /* 「加串星课」不再占抬头带的高度（课已放进中宫）→ 盘的"上移"只有一套值，
-     开/关同显完全一致；lessonOn() 仍保留给别处判断用。 */
+     开/关同显完全一致。 */
   function liftPctNow() {
     var v = S.settings.liftPct;
     return Math.max(0, Math.min(100, +v || 0));
@@ -760,7 +756,7 @@
       ? ('上移 ' + pct + '% · ' + lastLift.lift + 'px / 最多 ' + lastLift.max + 'px' + tag)
       : ('上移 ' + pct + '%' + tag);
   }
-  var lastLift = { size: 0, max: 0, lift: 0 };
+  var lastLift = { max: 0, lift: 0 };
   function fitPan() {
     var view = $('view-chart'), wrap = document.querySelector('#view-chart .panwrap');
     var pan = $('qm_text_pan'), box = $('qmBox');
@@ -795,7 +791,7 @@
     var maxLift = Math.max(0, (wrap.clientHeight - 12 - h) / 2);
     var lift = maxLift * liftPctNow() / 100;
     box.style.transform = lift > 0.5 ? 'translateY(' + (-Math.round(lift)) + 'px)' : '';
-    lastLift = { size: h, max: Math.round(maxLift), lift: Math.round(lift) };
+    lastLift = { max: Math.round(maxLift), lift: Math.round(lift) };
     updateLiftLabel();
     /* 密度按**单卡宽**分档（缝要先刨掉），跟屏幕上那把尺子一致 */
     var cell = (w - GAP * 2) / 3;
@@ -832,7 +828,7 @@
                  ['白', '白虎'], ['玄', '玄武'], ['地', '九地'], ['天', '九天']];
   var XP_XING = ['蓬', '芮', '冲', '辅', '英', '心', '柱', '任'];
   var XP_MEN = ['休', '死', '伤', '杜', '开', '惊', '生', '景'];
-  var xp = { anchor: 0, isYin: true, d: {}, bg: null, calc: null };
+  var xp = { isYin: true, d: {}, bg: null, calc: null };
 
   function xpGodFull(s) {
     for (var i = 0; i < XP_GODS.length; i++) if (XP_GODS[i][0] === s) return XP_GODS[i][1];
@@ -919,7 +915,7 @@
     Xinpan.PALS.forEach(function (g) { xp.d[g] = { shen: '', xing: '', men: '', tian: '', di: '' }; });
   }
   function xpEnter() {
-    xp.anchor = 0; xp.calc = null;
+    xp.calc = null;
     xp.bg = xpBg(); xp.isYin = xp.bg.isYin;
     xpEmpty();
     xpRender();
@@ -977,7 +973,6 @@
         xp.d[h] = { shen: q.shen, xing: q.xing, men: q.men, tian: q.tian, di: q.di };
       });
     }
-    xp.anchor = g;
     var d = xp.d[g] || (xp.d[g] = { shen: '', xing: '', men: '', tian: '', di: '' });
     openSheet(xpEditorHTML(g, d));
     Array.prototype.forEach.call($('sheet').querySelectorAll('.xpchips'), function (box) {
@@ -1803,10 +1798,8 @@
     }
   }
 
-  /* 「盘面外观」卡：默认收起，标题右侧给一句当前状态，点标题展开/收起 */
+  /* 设置页「背景」摘要（#bgSum）：数量 / 遮罩 / 透明度 / 上移，随设置变化同步。 */
   function syncBgFold() {
-    var card = $('cardBg'); if (!card) return;
-    card.classList.toggle('closed', !S.settings.uiBgOpen);
     var n = (S.settings.bgImage ? 1 : 0) + (S.settings.rendImage ? 1 : 0)
       + (S.settings.rendImageLesson ? 1 : 0);
     var sum = $('bgSum');
@@ -2516,7 +2509,7 @@
   /* 滚动位置记忆（2026-11-10）：页面之间来回切、设置分类之间来回切，
      都停在原来的位置，不再一律弹回顶部。盘面页仍是每次归零（要重新量盘）。 */
   var viewScroll = { home: 0, chuanxing: 0, set: 0, chart: 0 };
-  var setTabScroll = { look: 0, rule: 0, star: 0, plugin: 0 };
+  var setTabScroll = { look: 0, rule: 0, star: 0, plugin: 0, data: 0 };
   function currentSetTab() {
     var t = S.settings.setTab;
     return setTabScroll.hasOwnProperty(t) ? t : 'look';
@@ -3155,18 +3148,8 @@
       S.settings.bgScrim = +this.value; S.saveSettings(); applyBackground();
     });
     /* 「背景」那一组现在是常显的（折叠交给顶部分段去做了），这里只留摘要同步。
-       ⚠ 原来是 `card.querySelector('h3').addEventListener` —— 新排版里 `#cardBg` 已经没有 h3 了，
-         不加判断会直接抛错、把后面所有设置项的事件都带崩。 */
-    (function () {
-      var card = $('cardBg'); if (!card) return;
-      var h = card.querySelector('h3');
-      if (h) h.addEventListener('click', function () {
-        S.settings.uiBgOpen = !S.settings.uiBgOpen;
-        S.saveSettings();
-        syncBgFold();
-      });
-      syncBgFold();
-    })();
+       #cardBg 已无 h3（折叠卡片样式 2026-11 撤掉），旧的 h3 点击折叠接线一并删除。 */
+    syncBgFold();
 
     /* ---- 设置页顶部分段（方案 B）：一屏只看一类 ---- */
     var SET_TABS = ['look', 'rule', 'star', 'plugin', 'data'];
@@ -3521,12 +3504,12 @@
     }
     $('btnJuNote').addEventListener('click', openJuDoc);
 
-    var rngLift = $('rngLift'), liftVal = $('liftVal');
+    var rngLift = $('rngLift');
     if (rngLift) {
       rngLift.value = liftPctNow();
       syncRange(rngLift);
       rngLift.addEventListener('input', function () {
-        if (lessonOn()) S.settings.liftPctLesson = +this.value; else S.settings.liftPct = +this.value;
+        S.settings.liftPct = +this.value;
         S.saveSettings();
         updateLiftLabel();
         syncBgFold();
@@ -3569,7 +3552,7 @@
       S.settings.lat = +Math.max(-89.9, Math.min(89.9, +lat)).toFixed(4);
       S.settings.lon = +Math.max(-180, Math.min(180, +lon)).toFixed(4);
       S.settings.locPath = path || '';
-      if (typeof locError === 'function') locError('');   /* 选城市/定位成功 → 清掉手填错误 */
+      locError('');   /* 选城市/定位成功 → 清掉手填错误 */
       afterStarChange();
       renderHome();                       /* 真太阳时按观测点经度换算，换点后首页预览要跟着变 */
       if (state.chart) recastQuiet();

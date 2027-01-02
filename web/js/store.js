@@ -45,10 +45,7 @@
     plugins: {},
     bgScrim: 70,              // 背景遮罩：压住底图保证字看得清（0–90，%）
     bgAspect: 'auto',         // App 背景壁纸裁剪比例：'auto'=按物理屏（全面屏）；'16:9'/'18:9'/'19.5:9'/'20:9'/'21:9'/自定义比例值
-    uiBgOpen: false,          // 旧版「盘面外观」卡是否展开（现在折叠交给顶部分段，留着兼容老设置）
-    setTab: 'look',           // 设置页顶部分段停在哪一组：look 外观 / rule 排法 / star 星曜 / about 关于
-    lessonTop: 22,           // 盘面同显 · 串星课上下偏移（px，用户手调）
-    liftPctLesson: 40,       // 盘面同显 · 加串星课时盘面上移（与只盘分开，用户手调）
+    setTab: 'look',           // 设置页顶部分段停在哪一组：look 外观 / rule 排法 / star 星曜 / plugin 插件 / data 数据
     /* 盘面上移：0=垂直居中，100=顶上抬头（占可用富余的百分比）。
        ★ 2026-10-07 用户用 web/设计-盘面位置.html 那根滑条定版为 **62%** ——
          长方形卡片盘（365×509）在 393×852 上富余 144px，62% 就是上移 45px，
@@ -155,7 +152,6 @@
   var BG_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
   var NUM_RANGE = {
     opacity: [0, 100], bgScrim: [0, 90], liftPct: [0, 100],
-    liftPctLesson: [0, 100], lessonTop: [-400, 400],
     lat: [-90, 90], lon: [-180, 180]
   };
 

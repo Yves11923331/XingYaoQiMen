@@ -16,7 +16,6 @@
     mint: '#56ffbb', cyan: '#64eafa', gold: '#ffd187', red: '#ff786c', violet: '#c6afff',
     el: { '木': '#66efad', '火': '#ff8576', '土': '#efbc76', '金': '#e3eaea', '水': '#62cffa' }
   };
-  var LAYOUTS = { hacker: { label: '星曜终端', bg: T.bg } };
   /* ───────────────────────── 数据 ───────────────────────── */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtTime(inp) {
@@ -395,7 +394,6 @@
     return cv;
   }
 
-  root.TerminalPoster = { render: render, LAYOUTS: LAYOUTS, DEFAULT_LAYOUT: 'hacker' };
   if (root.Plugins && root.Plugins.register) {
     root.Plugins.register({
       id: 'terminal',

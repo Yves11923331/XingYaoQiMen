@@ -344,18 +344,8 @@
       S.settings.bgScrim = +this.value; S.saveSettings(); applyBackground();
     });
     /* 「背景」那一组现在是常显的（折叠交给顶部分段去做了），这里只留摘要同步。
-       ⚠ 原来是 `card.querySelector('h3').addEventListener` —— 新排版里 `#cardBg` 已经没有 h3 了，
-         不加判断会直接抛错、把后面所有设置项的事件都带崩。 */
-    (function () {
-      var card = $('cardBg'); if (!card) return;
-      var h = card.querySelector('h3');
-      if (h) h.addEventListener('click', function () {
-        S.settings.uiBgOpen = !S.settings.uiBgOpen;
-        S.saveSettings();
-        syncBgFold();
-      });
-      syncBgFold();
-    })();
+       #cardBg 已无 h3（折叠卡片样式 2026-11 撤掉），旧的 h3 点击折叠接线一并删除。 */
+    syncBgFold();
 
     /* ---- 设置页顶部分段（方案 B）：一屏只看一类 ---- */
     var SET_TABS = ['look', 'rule', 'star', 'plugin', 'data'];
@@ -710,12 +700,12 @@
     }
     $('btnJuNote').addEventListener('click', openJuDoc);
 
-    var rngLift = $('rngLift'), liftVal = $('liftVal');
+    var rngLift = $('rngLift');
     if (rngLift) {
       rngLift.value = liftPctNow();
       syncRange(rngLift);
       rngLift.addEventListener('input', function () {
-        if (lessonOn()) S.settings.liftPctLesson = +this.value; else S.settings.liftPct = +this.value;
+        S.settings.liftPct = +this.value;
         S.saveSettings();
         updateLiftLabel();
         syncBgFold();
@@ -758,7 +748,7 @@
       S.settings.lat = +Math.max(-89.9, Math.min(89.9, +lat)).toFixed(4);
       S.settings.lon = +Math.max(-180, Math.min(180, +lon)).toFixed(4);
       S.settings.locPath = path || '';
-      if (typeof locError === 'function') locError('');   /* 选城市/定位成功 → 清掉手填错误 */
+      locError('');   /* 选城市/定位成功 → 清掉手填错误 */
       afterStarChange();
       renderHome();                       /* 真太阳时按观测点经度换算，换点后首页预览要跟着变 */
       if (state.chart) recastQuiet();

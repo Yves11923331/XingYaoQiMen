@@ -154,10 +154,6 @@ html[data-theme="white"] {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
   to   { opacity: 1; transform: none; }
 }
-@keyframes vFadeB {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to   { opacity: 1; transform: none; }
-}
 .view.on.v-in-f,
 .view.on.v-in-b {
   position: relative; z-index: 6;      /* 新页压在托板之上淡入 */
@@ -173,9 +169,6 @@ html[data-theme="white"] {
   animation: vOutF .2s ease both;
 }
 #view-set.leaving { display: block; }
-@media (prefers-reduced-motion: reduce) {
-  .view.on.v-in-f, .view.on.v-in-b, .view.leaving { animation: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .view.on.v-in-f, .view.on.v-in-b, .view.leaving { animation: none; }
 }
@@ -1370,7 +1363,6 @@ html.bg-custom select { background: color-mix(in srgb, var(--bg-2) 76%, transpar
   margin: 2px 14px 10px; font-size: 11px; line-height: 1.75;
   color: var(--ink-3); letter-spacing: .01em;
 }
-.pk-list { margin: 0 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .pk-row {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 8px; padding: 14px 14px 14px 16px;

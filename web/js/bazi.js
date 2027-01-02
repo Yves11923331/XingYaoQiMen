@@ -79,9 +79,8 @@
   }
 
   var API = {
-    GAN: GAN, ZHI: ZHI, GAN_WX: GAN_WX, ZHI_WX: ZHI_WX, CANG: CANG,
-    ganWX: ganWX, zhiWX: zhiWX, isYangGan: isYangGan,
-    shiShen: shiShen, pillars: pillars
+    ZHI_WX: ZHI_WX, CANG: CANG,
+    pillars: pillars
   };
 
   root.Bazi = API;

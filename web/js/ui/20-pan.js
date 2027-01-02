@@ -345,12 +345,8 @@
     return (v === true || v === 1) ? 'rand' : 'off';
   }
   function panLessonOn() { return panLessonSrc() !== 'off'; }
-  function lessonOn() {
-    var m = $('xkMini');
-    return !!(m && panLessonOn() && m.style.display !== 'none');
-  }
   /* 「加串星课」不再占抬头带的高度（课已放进中宫）→ 盘的"上移"只有一套值，
-     开/关同显完全一致；lessonOn() 仍保留给别处判断用。 */
+     开/关同显完全一致。 */
   function liftPctNow() {
     var v = S.settings.liftPct;
     return Math.max(0, Math.min(100, +v || 0));
@@ -367,7 +363,7 @@
       ? ('上移 ' + pct + '% · ' + lastLift.lift + 'px / 最多 ' + lastLift.max + 'px' + tag)
       : ('上移 ' + pct + '%' + tag);
   }
-  var lastLift = { size: 0, max: 0, lift: 0 };
+  var lastLift = { max: 0, lift: 0 };
   function fitPan() {
     var view = $('view-chart'), wrap = document.querySelector('#view-chart .panwrap');
     var pan = $('qm_text_pan'), box = $('qmBox');
@@ -402,7 +398,7 @@
     var maxLift = Math.max(0, (wrap.clientHeight - 12 - h) / 2);
     var lift = maxLift * liftPctNow() / 100;
     box.style.transform = lift > 0.5 ? 'translateY(' + (-Math.round(lift)) + 'px)' : '';
-    lastLift = { size: h, max: Math.round(maxLift), lift: Math.round(lift) };
+    lastLift = { max: Math.round(maxLift), lift: Math.round(lift) };
     updateLiftLabel();
     /* 密度按**单卡宽**分档（缝要先刨掉），跟屏幕上那把尺子一致 */
     var cell = (w - GAP * 2) / 3;
@@ -439,7 +435,7 @@
                  ['白', '白虎'], ['玄', '玄武'], ['地', '九地'], ['天', '九天']];
   var XP_XING = ['蓬', '芮', '冲', '辅', '英', '心', '柱', '任'];
   var XP_MEN = ['休', '死', '伤', '杜', '开', '惊', '生', '景'];
-  var xp = { anchor: 0, isYin: true, d: {}, bg: null, calc: null };
+  var xp = { isYin: true, d: {}, bg: null, calc: null };
 
   function xpGodFull(s) {
     for (var i = 0; i < XP_GODS.length; i++) if (XP_GODS[i][0] === s) return XP_GODS[i][1];
@@ -526,7 +522,7 @@
     Xinpan.PALS.forEach(function (g) { xp.d[g] = { shen: '', xing: '', men: '', tian: '', di: '' }; });
   }
   function xpEnter() {
-    xp.anchor = 0; xp.calc = null;
+    xp.calc = null;
     xp.bg = xpBg(); xp.isYin = xp.bg.isYin;
     xpEmpty();
     xpRender();
@@ -584,7 +580,6 @@
         xp.d[h] = { shen: q.shen, xing: q.xing, men: q.men, tian: q.tian, di: q.di };
       });
     }
-    xp.anchor = g;
     var d = xp.d[g] || (xp.d[g] = { shen: '', xing: '', men: '', tian: '', di: '' });
     openSheet(xpEditorHTML(g, d));
     Array.prototype.forEach.call($('sheet').querySelectorAll('.xpchips'), function (box) {

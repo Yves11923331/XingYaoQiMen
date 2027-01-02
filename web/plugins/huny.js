@@ -16,7 +16,7 @@
 (function (root) {
   'use strict';
 
-  var S = 1000, CX = 500, CY = 500, R = 446;
+  var CX = 500, CY = 500, R = 446;
   var SHAN = ['子', '癸', '丑', '艮', '寅', '甲', '卯', '乙', '辰', '巽', '巳', '丙',
     '午', '丁', '未', '坤', '申', '庚', '酉', '辛', '戌', '乾', '亥', '壬'];
   var P8 = [[1, -90], [8, -45], [3, 0], [4, 45], [9, 90], [2, 135], [7, 180], [6, 225]];
@@ -36,22 +36,17 @@
         if (e.vigor && e.tag) vig[e.tag] = e.name;
       });
       cells[p.pal] = {
-        num: p.pal, name: Q.PAL_NAME[p.pal], wx: p.wuxing,
+        name: Q.PAL_NAME[p.pal], wx: p.wuxing,
         deity: Q.DEITY[p.deity] || '',
         star: p.star ? Q.starLabel(p.star, !!(chart.fly && chart.fly.star)) : '',
         gate: Q.GATE[p.gate] || '',
         h: Q.STEM[p.heaven] || '', e: Q.STEM[p.earth] || '',
         kong: !!p.kong, ma: !!p.ma, dutyStar: !!p.dutyStar, dutyGate: !!p.dutyGate,
         vig: vig,
-        ge: [],
         astro: (starMap && starMap.byPal[p.pal] || []).map(function (a) {
           return { n: a.name, lon: a.lon, up: a.up, az: a.az };
         })
       };
-    });
-    (analysis && analysis.list || []).forEach(function (it) {
-      if (it.vigor) return;
-      if (cells[it.pal]) cells[it.pal].ge.push(it.name);
     });
     var cal = chart.calendar, meta = chart.meta, ju = chart.ju;
     var inp = chart.input;

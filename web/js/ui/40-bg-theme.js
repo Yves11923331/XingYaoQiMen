@@ -32,10 +32,8 @@
     }
   }
 
-  /* 「盘面外观」卡：默认收起，标题右侧给一句当前状态，点标题展开/收起 */
+  /* 设置页「背景」摘要（#bgSum）：数量 / 遮罩 / 透明度 / 上移，随设置变化同步。 */
   function syncBgFold() {
-    var card = $('cardBg'); if (!card) return;
-    card.classList.toggle('closed', !S.settings.uiBgOpen);
     var n = (S.settings.bgImage ? 1 : 0) + (S.settings.rendImage ? 1 : 0)
       + (S.settings.rendImageLesson ? 1 : 0);
     var sum = $('bgSum');

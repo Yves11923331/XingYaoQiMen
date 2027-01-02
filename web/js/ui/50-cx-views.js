@@ -459,7 +459,7 @@
   /* 滚动位置记忆（2026-11-10）：页面之间来回切、设置分类之间来回切，
      都停在原来的位置，不再一律弹回顶部。盘面页仍是每次归零（要重新量盘）。 */
   var viewScroll = { home: 0, chuanxing: 0, set: 0, chart: 0 };
-  var setTabScroll = { look: 0, rule: 0, star: 0, plugin: 0 };
+  var setTabScroll = { look: 0, rule: 0, star: 0, plugin: 0, data: 0 };
   function currentSetTab() {
     var t = S.settings.setTab;
     return setTabScroll.hasOwnProperty(t) ? t : 'look';

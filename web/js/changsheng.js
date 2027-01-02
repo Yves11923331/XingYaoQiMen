@@ -120,5 +120,5 @@
 
   function mount(host) { if (host) build(host); }
 
-  window.ChangSheng = { DATA: DATA, mount: mount, select: select };
+  window.ChangSheng = { mount: mount };
 })();

@@ -84,8 +84,6 @@
     if (h >= 24) { h -= 24; di += 1; }
     return { y: y, m: m, d: di, h: h, mi: mi };
   }
-  /* 儒略日 → 星期（0=周日） */
-  function weekday(jd) { return (Math.floor(jd + 1.5)) % 7; }
 
   /* ------------------------------------------------------------ 太阳视黄经 */
   /* VSOP87D 地球日心黄经 L、黄纬 B、向径 R 的截断级数。
@@ -278,12 +276,6 @@
     return (_termMemo[mk] = solveSunLon(lon, guess));
   }
 
-  /* 24 节气表（北京时间，UTC+8）。返回数组，index 为 seasonID(1..24)。 */
-  function solarTermsOfYear(year) {
-    var out = {};
-    for (var s = 1; s <= 24; s++) out[s] = solarTermJD(year, s);
-    return out;
-  }
   /* 给定时刻（jd, UT），返回所处节气：
      {seasonID, name, startJD, endJD, index(第几个节气)} */
   function seasonAt(jd) {
@@ -362,12 +354,12 @@
   }
 
   var API = {
-    D2R: D2R, R2D: R2D, norm360: norm360, diff180: diff180,
-    julianDay: julianDay, fromJulian: fromJulian, weekday: weekday, deltaT: deltaT,
+    norm360: norm360,
+    julianDay: julianDay, fromJulian: fromJulian,
     sunLongitude: sunLongitude, moonLongitude: moonLongitude,
-    solarTermJD: solarTermJD, solarTermsOfYear: solarTermsOfYear, seasonAt: seasonAt,
-    SEASON_NAME: SEASON_NAME, SEASON_LON: SEASON_LON,
-    solveNewMoon: solveNewMoon, newMoonAfter: newMoonAfter, newMoonBefore: newMoonBefore,
+    solarTermJD: solarTermJD, seasonAt: seasonAt,
+    SEASON_NAME: SEASON_NAME,
+    solveNewMoon: solveNewMoon, newMoonBefore: newMoonBefore,
     geoPos: geoPos
   };
   root.Astro = API;

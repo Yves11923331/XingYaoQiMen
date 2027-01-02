@@ -18,8 +18,6 @@
     return 'none';
   }
   var STEM_WX = ['', '木', '木', '火', '火', '土', '土', '金', '金', '水', '水'];
-  /* 天干序号：1甲 2乙 3丙 4丁 5戊 6己 7庚 8辛 9壬 10癸 */
-  var S = { 甲: 1, 乙: 2, 丙: 3, 丁: 4, 戊: 5, 己: 6, 庚: 7, 辛: 8, 壬: 9, 癸: 10 };
 
   /* 六仪击刑：地盘六仪落于刑宫 */
   var JI_XING = { 5: 3, 6: 2, 7: 8, 8: 9, 9: 4, 10: 4 };
@@ -274,10 +272,8 @@
   }
 
   var API = {
-    analyze: analyze, relation: relation, GAN_GE: GAN_GE, JI_XING: JI_XING,
-    vigorStar: vigorStar, vigorDoor: vigorDoor, relText: relText,
-    VIGOR_NOTE: VIGOR_NOTE, VIGOR_TAGS: VIGOR_TAGS,
-    ZHI_WX_MONTH: ZHI_WX_MONTH, JIE_LU: JIE_LU
+    analyze: analyze, JI_XING: JI_XING,
+    VIGOR_NOTE: VIGOR_NOTE, VIGOR_TAGS: VIGOR_TAGS
   };
   root.Patterns = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

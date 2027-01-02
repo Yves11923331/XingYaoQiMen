@@ -808,15 +808,13 @@ var DEITY_WX = ['', '木', '火', '金', '木', '金', '水', '土', '金', '土
     PAL_NAME: PAL_NAME, PAL_WX: PAL_WX, PAL_DIR: PAL_DIR, PAL_TRIGRAM: PAL_TRIGRAM, PAL_ZHI: PAL_ZHI,
     PAL_XIANTIAN: PAL_XIANTIAN, PAL_HOUTIAN: PAL_HOUTIAN, TRIGRAM_SYM: TRIGRAM_SYM,
     STAR: STAR, STAR_WX: STAR_WX, GATE: GATE, GATE_WX: GATE_WX, DEITY: DEITY,
-    STEM: STEM, STEM_WX: STEM_WX, JU_TABLE: JU_TABLE, YUAN_NAME: YUAN_NAME,
+    STEM: STEM, STEM_WX: STEM_WX,
     DEITY_KEY: DEITY_KEY, DEITY_WX: DEITY_WX,
-    OPPOSITE: OPPOSITE, resolveJu: resolveJu,
-    castNian: castNian, castYue: castYue, castRi: castRi, castLayer: castLayer,
-    starLabel: starLabel, STAR_HEQIN: STAR_HEQIN,
-    nianJiaJu: nianJiaJu, yueJiaJu: yueJiaJu, riJiaJu: riJiaJu, monthPillar: monthPillar, buildPlate: buildPlate, cast: cast, castManual: castManual,
-    xunShouName: xunShouName,
-    changSheng: changSheng, changShengAt: changShengAt, changShengPal: changShengPal,
-    CS_STAGE: CS_STAGE, CS_ZHI: CS_ZHI,
+    castNian: castNian, castYue: castYue, castRi: castRi,
+    starLabel: starLabel,
+    cast: cast, castManual: castManual,
+    changSheng: changSheng, changShengAt: changShengAt,
+    CS_ZHI: CS_ZHI,
     MU_ZHI: MU_ZHI, muAt: muAt
   };
   root.Qimen = API;

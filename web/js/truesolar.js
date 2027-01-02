@@ -48,8 +48,6 @@
   }
 
   root.TrueSolar = {
-    toTrueSolar: toTrueSolar,
-    equationOfTime: equationOfTime,
-    dayOfYear: dayOfYear
+    toTrueSolar: toTrueSolar
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -30,7 +30,6 @@
  *   RNG.source()      'crypto' | 'pseudo'（能力探测）
  *   RNG.last()        'crypto' | 'pseudo'（上一次实际用的）
  *   RNG.LIM           2^32（给自测/排障看）
- *   RNG.SPEC          版本标签
  * ========================================================================== */
 (function (root) {
   'use strict';

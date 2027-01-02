@@ -6,21 +6,27 @@
 
 [![Build APK](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml/badge.svg)](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-3.5.6-orange)
+![Version](https://img.shields.io/badge/version-3.5.7-orange)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(minSdk%2029)-blue)
 
 > 接手 / AI 开发：先看 [项目地图](项目地图.md) —— 任务 → 文件索引，按需读 1–3 个文件，不要全量扫描。
 
 ## 下载
 
-最新版 **3.5.6（261）**，已签名、可直接覆盖安装：
+最新版 **3.5.7（262）**，已签名、可直接覆盖安装：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| [`dist/星曜奇门-3.5.6.apk`](dist/星曜奇门-3.5.6.apk) | 823931 bytes | `27cdd2fa3847f8c0aca10962a31957de6a380a58fc4d8049f936a77fe7edd402` |
+| [`dist/星曜奇门-3.5.7.apk`](dist/星曜奇门-3.5.7.apk) | 819835 bytes | `c6c539047a87f5a9f28f1788cf430bdb754cab59b8ad80e20ea80657d9ca3a15` |
 
 > 包名 `com.momen.xingyaoqimen`，minSdk 29（Android 10+）。
 > 自行构建见文末「构建」；签名密钥不入库，按说明自备即可。
+
+## 3.5.7 主要变化
+
+- **死代码清理**：删掉 55 个零引用导出、死函数与死局部常量，以及插件 / 界面层的未读字段和失效接线、3 组无用 CSS、3 个遗留设置键；共 19 个文件，净删 76 行。
+- **两处小修正**：设置页「数据」档来回切换会记住原来的滚动位置；盘面同显开启时，「上移」滑条不再写进无读者的旧设置，调整会正常生效。
+- 盘面排法、串星课、导出图与默认设置不变；十一道门禁、APK 运行时探针通过。本版 versionCode 为 262，可直接覆盖安装。
 
 ## 3.5.6 主要变化
 

@@ -127,7 +127,7 @@
     return { byPal: byPal, all: all, jd: jd, lat: lat, lon: lon };
   }
 
-  var API = { STARS: STARS, longitudes: longitudes, azToPal: azToPal, place: place };
+  var API = { place: place };
   root.Stars = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
