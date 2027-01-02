@@ -774,6 +774,36 @@
     if (!t) return P.ink;
     return (P.el && P.el[t.el]) || t.color || P.ink;
   }
+  /* 串星课导出图的小装饰（星环 / 小菱 / 分级细线）—— 只在 renderLesson 里用，
+     与主盘的 helper 分开写，别让盘面那边跟着长分支。 */
+  function dotFill(ctx, cx, cy, r, fill) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  function ringStroke(ctx, cx, cy, r, color, lw) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.stroke();
+  }
+  function diamondDraw(ctx, cx, cy, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function fadeRuleH(ctx, x1, x2, y, color) {
+    var grad = ctx.createLinearGradient(x1, 0, x2, 0);
+    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.16, color);
+    grad.addColorStop(0.84, color); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+    ctx.strokeStyle = grad; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function fadeRuleV(ctx, x, y1, y2, color) {
+    var grad = ctx.createLinearGradient(0, y1, 0, y2);
+    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.16, color);
+    grad.addColorStop(0.84, color); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+    ctx.strokeStyle = grad; ctx.lineWidth = 1; ctx.stroke();
+  }
 
   function renderLesson(L, chart, opts) {
     opts = opts || {};
@@ -803,26 +833,16 @@
       ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
     }
 
-    /* 一行一槽，全部显式排定。
-       ★ 2026-11-13 用户从两套候选里挑了 A「保守改良」，这里是**定版**（B「打破居中」没采用）。
-         参数台账（与 设计-串星课/导出图版式-20261113/README 一致）：
-           标题 44→40 · 时刻 26→22（退成注脚）· 四柱 30→34（第一眼该读到"这是什么时刻"）
-           局/农历 20→18 · 四数副行 19（金色）
-           卡片 68%→74% · 名字 42 · **天干降一档 34** · 六亲 22 并贴近名字（基线差 46）
-           书口线回到六亲下方 12px（不再"迷路"）· 上下留白重排（顶 ~88 / 底 ~50）
-       ⚠ opts.layout 那个试稿开关已删：定版只有一套，不留分叉。 */
-    /* ★ 2026-11-23 用户定的版式（3:2 横图）：
-       **课卡居中**（四格名 + 六亲 + 书口线），其余信息全部推到四角 ——
-       左上 标题 / 时刻，右上 四柱 / 局·农历，左下 四数，右下 天干·译法。
-       角落信息是上下文，字号压小、颜色压灰；中心是主体，字号最大。 */
-    var PADX = 56;
+    /* ★ 2027-01-02 新定版（用户从甲 / 乙 / 丙里选了「乙 · 星环」）：
+       居中题头 + 十二支刻度星环 + 圆珠课卡 + 页脚左右分列。
+       导出信息仍是 2026-11-23 定下的四样（公历时间 + 农历 + 四柱 + 起课方法·译法），
+       没有把已删掉的「三宫说明」加回来；空亡仍只压灰、不画线。
+       参数台账（与 设计-串星课/导出图-设计感-20270102/README.md 一致）：
+         题头 32 / 时刻·农历 15 / 星环 318·350（中间带 y 150–560）
+         课卡 640×244（圆角 22，surface 82%），名字 68 / 天干 56 / 六亲 24
+         页脚：起课方式 18 · 四数圆章 32 · 译法 18；四柱 24 靠右。
+       ⚠ 版式候选（甲版框 / 丙色块）没采用，只在设计目录留图；不留代码分叉。 */
     var gz = (chart && chart.calendar && chart.calendar.ganzhi) ? chart.calendar.ganzhi : null;
-
-    /* 2026-11-23 用户定的导出信息（就这四样，别再加）：
-       **公历时间 + 农历 + 四柱 + 起课方法**（起课方法里带译法；数字/随机档把四数一并写出来）。 */
-    ctx.textAlign = 'left';
-    ctx.font = '700 34px ' + SERIF; ctx.fillStyle = P.accent;
-    ctx.fillText('串星课', PADX, 88);
     var srcTxt;
     if (chart && chart.input) {
       var inp = chart.input;
@@ -832,77 +852,116 @@
     } else {
       srcTxt = '—';
     }
-    ctx.font = '400 17px ' + SANS; ctx.fillStyle = P.ink3;
-    ctx.fillText(srcTxt, PADX, 116);
-
-    /* 右上：四柱 + 农历 */
-    ctx.textAlign = 'right';
-    ctx.font = '700 28px ' + SERIF; ctx.fillStyle = P.ink;
-    ctx.fillText(gz ? [gz.year, gz.month, gz.day, gz.hour].join(' ') : '—', W - PADX, 88);
-    ctx.font = '400 16px ' + SANS; ctx.fillStyle = P.ink3;
-    ctx.fillText((chart && chart.calendar && chart.calendar.lunarText)
-      ? '农历' + chart.calendar.lunarText : '—', W - PADX, 116);
-
-    /* 左下：起课方法 · 译法 */
+    var lunarTxt = (chart && chart.calendar && chart.calendar.lunarText)
+      ? '农历' + chart.calendar.lunarText : '—';
     var modeTxt = L ? (L.modeName || '六神') : '六神';
-    var methodTxt = '—';
-    if (L) {
-      var two = L.nums.some(function (n) { return n >= 10; });
-      var numTxt = L.nums.join(two ? ' ' : '');
-      if (L.from === 'nums') methodTxt = '数字起课 ' + numTxt;
-      else if (L.from === 'rand') methodTxt = '随机起课 ' + numTxt;
-      else methodTxt = '时间起课';
-      if (L.zero) methodTxt += ' · 零课';
-      methodTxt += ' · ' + modeTxt;
-    }
-    ctx.textAlign = 'left';
-    ctx.font = '400 20px ' + SANS; ctx.fillStyle = P.accent;
-    ctx.fillText(methodTxt, PADX, H - 56);
-    ctx.textAlign = 'center';
 
-    /* 中心课卡：surface 75% + 1px 细边 + 圆角 + 无投影；书口线贴着六亲那行。
-       四枚符号按「每列贴自己的字宽、余量均分到列间」排（与 .xgrid 的 space-between 同一算法）。
-       天干只降字号、**位置仍站原位** —— 它是第四格（主体），不是第四个神。 */
-    var NAME = 68, STEM = 56, QIN = 26;
-    var cardW = W * 0.66, cardX = (W - cardW) / 2;
-    var padX = cardW * 0.06, padTop = 70;
-    var cardH = padTop + NAME * 0.94 + 96 + 18 + cardW * 0.022;
-    var cardTop = (H - cardH) / 2;
+    /* 十二支刻度星环：中心对课卡，只在中段（y 150–560）露出；
+       用主题强调色压淡，星环藏在课卡后面，不压题头 / 页脚。 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 150, W, 410); ctx.clip();
+    ringStroke(ctx, 500, 338, 318, rgba(P.accent, 0.18), 1);
+    ringStroke(ctx, 500, 338, 350, rgba(P.accent, 0.10), 1);
+    for (var ri = 0; ri < 12; ri++) {
+      var ra = -Math.PI / 2 + ri * Math.PI / 6;
+      var rmaj = ri % 3 === 0;
+      var rr1 = rmaj ? 334 : 330, rr2 = rmaj ? 356 : 340;
+      ctx.beginPath();
+      ctx.moveTo(500 + Math.cos(ra) * rr1, 338 + Math.sin(ra) * rr1);
+      ctx.lineTo(500 + Math.cos(ra) * rr2, 338 + Math.sin(ra) * rr2);
+      ctx.strokeStyle = rgba(P.accent, rmaj ? 0.55 : 0.22);
+      ctx.lineWidth = rmaj ? 1.4 : 1; ctx.stroke();
+      dotFill(ctx, 500 + Math.cos(ra) * 318, 338 + Math.sin(ra) * 318, 2.2,
+        rgba(P.accent, rmaj ? 0.55 : 0.30));
+    }
+    ctx.restore();
+
+    /* 居中题头：标题两翼小菱引线，时间与农历合成一行 */
+    spaced(ctx, '串星课', W / 2, 86, '700 32px ' + SERIF, P.accent, 14);
+    ctx.font = '700 32px ' + SERIF;
+    var titleW = 0, ti;
+    for (ti = 0; ti < 3; ti++) titleW += ctx.measureText('串星课'.charAt(ti)).width;
+    titleW += 14 * 2;
+    [-1, 1].forEach(function (s) {
+      var dx = W / 2 + s * (titleW / 2 + 28);
+      diamondDraw(ctx, dx, 75, 4, P.accent);
+      ctx.beginPath(); ctx.moveTo(dx + s * 10, 75); ctx.lineTo(dx + s * 42, 75);
+      ctx.strokeStyle = P.accentLine; ctx.lineWidth = 1; ctx.stroke();
+    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '400 15px ' + SANS; ctx.fillStyle = P.ink3;
+    ctx.fillText(srcTxt + ' · ' + lunarTxt, W / 2, 114);
+    fadeRuleH(ctx, 80, 920, 140, P.line);
+
+    /* 圆珠课卡：surface 82% + 1px 细边 + 圆角 22 + 无投影；
+       三道竖线分栏，上下渐隐；四格名 + 六亲 + 元素小点（天干仍降一档、站第四格）。 */
+    var NAME = 68, STEM = 56, QIN = 24;
+    var cardX = (W - 640) / 2, cardTop = 216, cardW = 640, cardH = 244;
     var names = L ? [L.three[0].label || L.three[0].name, L.three[1].label || L.three[1].name,
                      L.three[2].label || L.three[2].name, L.stem] : ['—', '—', '—', '—'];
     var voided = L ? [!!L.three[0].void, !!L.three[1].void, !!L.three[2].void, false] : [false, false, false, false];
     var cols = L ? [elColorOf(P, L.three[0]), elColorOf(P, L.three[1]), elColorOf(P, L.three[2]), P.ink]
       : [P.ink, P.ink, P.ink, P.ink];
-    /* 列心按**名字字号**量宽（天干小一档但不该把自己的列拉窄，否则四个字看着不等距） */
-    ctx.font = '700 ' + NAME + 'px ' + SERIF;
-    var nw = [], nsum = 0, i;
-    for (i = 0; i < 4; i++) { nw[i] = ctx.measureText(names[i] || '—').width; nsum += nw[i]; }
-    var gap = Math.max(0, (cardW - padX * 2 - nsum) / 3), centers = [], cxp = cardX + padX;
-    for (i = 0; i < 4; i++) { centers[i] = cxp + nw[i] / 2; cxp += nw[i] + gap; }
-    var namesY = cardTop + padTop + NAME * 0.94, qinY = namesY + 96, ruleY = qinY + 18;
-    rrect(ctx, cardX, cardTop, cardW, cardH, cardW * 0.0599);
-    ctx.fillStyle = rgba(P.surface, .75); ctx.fill();
+    var centers = [cardX + 80, cardX + 240, cardX + 400, cardX + 560], i;
+    rrect(ctx, cardX, cardTop, cardW, cardH, 22);
+    ctx.fillStyle = rgba(P.surface, .82); ctx.fill();
     ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
+    [340, 500, 660].forEach(function (x) { fadeRuleV(ctx, x, 242, 434, P.line); });
+    ctx.textAlign = 'center';
     for (i = 0; i < 4; i++) {
+      if (i < 3) {
+        if (voided[i]) dotFill(ctx, centers[i], 288, 4, P.ink3);
+        else dotFill(ctx, centers[i], 288, 4, cols[i]);
+      } else {
+        diamondDraw(ctx, centers[i], 288, 4.2, P.accent);
+      }
       ctx.font = '700 ' + (i === 3 ? STEM : NAME) + 'px ' + SERIF;
       /* 空亡：只换灰（--ink-3），**一道线都不画** —— 用户 2026-11-13 两轮确认 */
       ctx.fillStyle = voided[i] ? P.ink3 : (cols[i] || P.ink);
-      ctx.fillText(names[i] || '—', centers[i], namesY);
+      ctx.fillText(names[i] || '—', centers[i], 366);
     }
     for (var j = 0; j < 3; j++) {
       ctx.font = '600 ' + QIN + 'px ' + SANS;
       ctx.fillStyle = P.ink3;
-      ctx.fillText((L && L.three[j].qin) || '—', centers[j], qinY);
+      ctx.fillText((L && L.three[j].qin) || '—', centers[j], 412);
     }
-    /* 书口线＝课块的下框线（贴卡片下缘）。2026-11-23 用户要求「线要美观」：
-       两端渐隐，不要一根硬切到底的实线。 */
-    var lg = ctx.createLinearGradient(cardX + padX, 0, cardX + cardW - padX, 0);
-    lg.addColorStop(0, 'transparent');
-    lg.addColorStop(0.18, P.line);
-    lg.addColorStop(0.82, P.line);
-    lg.addColorStop(1, 'transparent');
-    ctx.strokeStyle = lg; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cardX + padX, ruleY); ctx.lineTo(cardX + cardW - padX, ruleY); ctx.stroke();
+    diamondDraw(ctx, 500, cardTop, 4.6, P.surface, P.accentLine, 1.2);
+    diamondDraw(ctx, 500, cardTop + cardH, 4.6, P.surface, P.accentLine, 1.2);
+
+    /* 页脚：左＝起课方式 + 四数圆章 + 译法；右＝四柱 */
+    fadeRuleH(ctx, 80, 920, 566, P.line);
+    var baseY = 600;
+    var methodCore = '—';
+    if (L) {
+      if (L.from === 'nums') methodCore = '数字起课';
+      else if (L.from === 'rand') methodCore = '随机起课';
+      else methodCore = '时间起课';
+    }
+    ctx.textAlign = 'left'; ctx.font = '500 18px ' + SANS; ctx.fillStyle = P.ink2;
+    ctx.fillText(methodCore, 80, baseY);
+    var fx = 80 + ctx.measureText(methodCore).width;
+    if (L && (L.from === 'nums' || L.from === 'rand') && L.nums && L.nums.length === 4) {
+      fx += 22;
+      for (var ni = 0; ni < 4; ni++) {
+        var ccx = fx + 16;
+        ctx.beginPath(); ctx.arc(ccx, baseY - 6, 16, 0, Math.PI * 2);
+        ctx.fillStyle = P.accentBg; ctx.fill();
+        ctx.strokeStyle = P.accentLine; ctx.lineWidth = 1; ctx.stroke();
+        ctx.font = '700 17px ' + SERIF; ctx.fillStyle = P.accent;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(L.nums[ni]), ccx, baseY - 5);
+        ctx.textBaseline = 'alphabetic';
+        fx += 42;
+      }
+      fx = fx - 10 + 14;                 /* 最后一枚圆章右缘 + 14 */
+    } else {
+      fx += 14;
+    }
+    ctx.textAlign = 'left'; ctx.font = '600 18px ' + SANS; ctx.fillStyle = P.accent;
+    ctx.fillText((L && L.zero ? '· 零课 ' : '') + '· ' + modeTxt, fx, baseY);
+    ctx.textAlign = 'right'; ctx.font = '700 24px ' + SERIF; ctx.fillStyle = P.ink;
+    ctx.fillText(gz ? [gz.year, gz.month, gz.day, gz.hour].join(' ') : '—', 920, baseY);
+    ctx.textAlign = 'left';
     return cv;
   }
 

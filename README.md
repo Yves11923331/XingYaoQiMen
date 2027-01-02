@@ -6,21 +6,27 @@
 
 [![Build APK](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml/badge.svg)](https://github.com/Yves11923331/XingYaoQiMen/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-3.5.5-orange)
+![Version](https://img.shields.io/badge/version-3.5.6-orange)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(minSdk%2029)-blue)
 
 > 接手 / AI 开发：先看 [项目地图](项目地图.md) —— 任务 → 文件索引，按需读 1–3 个文件，不要全量扫描。
 
 ## 下载
 
-最新版 **3.5.5（260）**，已签名、可直接覆盖安装：
+最新版 **3.5.6（261）**，已签名、可直接覆盖安装：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| [`dist/星曜奇门-3.5.5.apk`](dist/星曜奇门-3.5.5.apk) | 823931 bytes | `4da1b62c8df1df8b91b53747d2e25207aab63b871f6357f88b11c6a334d84123` |
+| [`dist/星曜奇门-3.5.6.apk`](dist/星曜奇门-3.5.6.apk) | 823931 bytes | `27cdd2fa3847f8c0aca10962a31957de6a380a58fc4d8049f936a77fe7edd402` |
 
 > 包名 `com.momen.xingyaoqimen`，minSdk 29（Android 10+）。
 > 自行构建见文末「构建」；签名密钥不入库，按说明自备即可。
+
+## 3.5.6 主要变化
+
+- **串星课截图卡片改版（乙 · 星环）**：小标题居中并带菱形引线，课卡后铺一圈十二支刻度星环；课卡内仍是四格名（三宫支＋五行 / 天干）与三宫六亲；页脚左侧起课方式 + 四数圆章 + 译法，右侧四柱。
+- 导出信息仍是公历时间 + 农历 + 四柱 + 起课方法·译法；空亡仍只压灰、不画线。
+- 本版 versionCode 为 261，可直接覆盖安装。
 
 ## 3.5.5 主要变化
 
