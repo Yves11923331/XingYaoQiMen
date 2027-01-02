@@ -159,13 +159,13 @@ const { boot, ok, eq, info, stats } = require('./lib.js');
   ok(pop, '合法四数点「起课」应开课页');
 
   /* ---------- D. 随机档：域、每次必变 ---------- */
-  const ranges = { six: [1, 6], star: [1, 9] };
-  for (const mode of ['six', 'star']) {
+  const ranges = { six: [1, 6], zhi: [1, 12] };
+  for (const mode of ['six', 'zhi']) {
     await init({ theme: 'white', cxMode: mode });
     await page.click('#tabbar button[data-view="chuanxing"]');
     await page.waitForTimeout(220);
-    const cur = await page.evaluate(() => document.getElementById('cxStar').checked);
-    if ((mode === 'star') !== cur) { await page.click('#cxMode'); await page.waitForTimeout(320); }
+    const cur = await page.evaluate(() => document.getElementById('cxZhi').checked);
+    if ((mode === 'zhi') !== cur) { await page.click('#cxMode'); await page.waitForTimeout(320); }
     const closePop = async () => { await page.evaluate(() => document.getElementById('cxPopBack').click()); await page.waitForTimeout(120); };
     await closePop();
     await page.click('#segCxSrc button[data-src="rand"]');
@@ -183,7 +183,7 @@ const { boot, ok, eq, info, stats } = require('./lib.js');
         names: [...document.querySelectorAll('#cxPopGrid .nm')].map(e => e.textContent.trim()).join('/')
       }));
       ok(st.on, `[${mode}] 随机档点起课应开课页（第 ${k + 1} 次）`);
-      ok(/^(六神|九星) · 随机 /.test(st.sub), `[${mode}] 随机课副行应为「<口径> · 随机 …」实得「${st.sub}」`);
+      ok(/^(六神|地支) · 随机 /.test(st.sub), `[${mode}] 随机课副行应为「<口径> · 随机 …」实得「${st.sub}」`);
       ok(st.names.split('/').length === 7, `[${mode}] 随机课应出七格，实得「${st.names}」`);
       draws.push(st.scene);
       /* 重排再抽 */

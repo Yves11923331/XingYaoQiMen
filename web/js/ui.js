@@ -2055,29 +2055,33 @@
   var CX_LB = ['天宫', '地宫', '人宫', '天干'];
   var CX_IN = ['cxN0', 'cxN1', 'cxN2', 'cxN3'];
   var CX_FIELD_RE = /^\d{1,2}$/;         /* 口径表 §8：只拦空 / 非数字 / 负数 / ≥3 位 */
-  /* ---------------- 口径（六神 / 九星） ---------------- */
-  /* 偏好只存在 settings.cxMode（'six' | 'star'，缺省 six）。
+  /* ---------------- 口径（六神 / 地支） ---------------- */
+  /* 偏好只存在 settings.cxMode（'six' | 'zhi'，缺省 six）。
      **设置页里一个控件都不加**（用户 2026-11-13 硬约束）：它纯粹是存储，
-     唯一入口是**起课页分段行右首那枚小勾选**：`#cxMode`（label）＋ `#cxStar`（真 checkbox）。
+     唯一入口是**起课页分段行右首那枚小勾选**：`#cxMode`（label）＋ `#cxZhi`（真 checkbox）。
      课页弹层 / 盘面同显 / 导出图 / 设置页**都不许**出现切换入口（用户 2026-11-13 定）。 */
   /* 口径偏好回读：store.js 的 DEFAULTS 里没有 cxMode（那是串星页自己的键），
      而读档只搬 DEFAULTS 里有的键 —— 所以这里从存档里自己捞一次，缺省六神。
      两路都试：localStorage，以及壳子给的 lsGet（file:// 下 localStorage 可能被锁）。 */
   function cxModeRestore() {
-    if (S.settings.cxMode === 'star' || S.settings.cxMode === 'six') return;
+    /* 旧存档里第二口径叫 'star'（九星）：九星译法已被地支接替，读回来一律按地支 */
+    if (S.settings.cxMode === 'star') S.settings.cxMode = 'zhi';
+    if (S.settings.cxMode === 'zhi' || S.settings.cxMode === 'six') return;
     var raw = null;
     try { if (window.localStorage) raw = localStorage.getItem('xymq.set.v1'); } catch (e) {}
     if (!raw) { try { if (window.Xyqimen && Xyqimen.lsGet) raw = Xyqimen.lsGet('xymq.set.v1'); } catch (e) {} }
     try {
       var s = raw ? JSON.parse(raw) : null;
-      if (s && (s.cxMode === 'star' || s.cxMode === 'six')) S.settings.cxMode = s.cxMode;
+      if (s && s.cxMode === 'star') s.cxMode = 'zhi';
+      if (s && (s.cxMode === 'zhi' || s.cxMode === 'six')) S.settings.cxMode = s.cxMode;
     } catch (e) {}
   }
   cxModeRestore();
 
-  function cxModeOf(m) { return m === 'star' ? 'star' : 'six'; }
+  /* 'star' 是旧九星存档值：兼容读成地支（引擎只认 six / zhi） */
+  function cxModeOf(m) { return (m === 'zhi' || m === 'star') ? 'zhi' : 'six'; }
   function cxMode() { return cxModeOf(S.settings.cxMode); }
-  function cxModeName(m) { return cxModeOf(m) === 'star' ? '九星' : '六神'; }
+  function cxModeName(m) { return cxModeOf(m) === 'zhi' ? '地支' : '六神'; }
   /* 档位：时间（默认）/ 数字 / 随机 三档（用户 2026-11-13 定稿）。
      切档**不静默带数过去** —— 数字格一直是用户自己填的那四个值；随机档每次起课现抽。 */
   var CX_TABS = ['time', 'nums', 'rand'];
@@ -2109,15 +2113,15 @@
   function cxChart() { return castAt(solarParts(cxParts())); }
 
   /* 课的统一形状（课页弹层 / 盘面同显 / 导出图三处共用一份，省得口径打架）：
-       { mode, modeName, nums[4], stem, ganEl, from:'time'|'nums',
-         three:[{name, el, yy, qin, color, void}], zero } */
+       { mode, modeName, nums[4], stem, ganEl, from:'time'|'nums'|'rand',
+         three:[{name, label, el, yy, qin, color, void}], zero } */
   function cxMakeLesson(r, from) {
     return {
       ok: true,
       mode: r.mode, modeName: cxModeName(r.mode),
       nums: r.nums.slice(), stem: r.stem, ganEl: r.ganEl,
       three: r.three.map(function (x) {
-        return { name: x.name, el: x.el, yy: x.yy, qin: x.qin,
+        return { name: x.name, label: x.label || x.name, el: x.el, yy: x.yy, qin: x.qin,
                  color: x.color, void: x.name === '空亡' };
       }),
       from: (from === 'time' || from === 'rand') ? from : 'nums',
@@ -2132,7 +2136,7 @@
      熵源就是已有的 CX.RNG（web/js/rng.js：crypto.getRandomValues + 无偏拒绝采样），
      不另造随机。每起一盘抽一次并存进 state，同一盘内反复重排（切主题、改字号、
      renderPan 重画）都拿同一组，不会闪；换一盘（下一时辰 / 重新起局）才重抽。
-     两套域各抽一组（六神 1–6 / 九星 1–9），切译法不必重抽 —— 六神的数也在九星域内。
+     两套域各抽一组（六神 1–6 / 地支 1–12），切译法不必重抽。
      阴盘 / 心盘 / 四层照旧不显（它们连四数都给不出，别硬凑）。 */
   function boardLesson(c) {
     /* 2026-11-13 用户：阴盘也显（角标/课与排法无关）；心盘与四层仍不显（给不出四数）。 */
@@ -2151,7 +2155,7 @@
       state.cxBoardRef = c;
       state.cxBoardNums = {
         six: CX.randomNums('six'),
-        star: CX.randomNums('star')
+        zhi: CX.randomNums('zhi')
       };
     }
     var nums = state.cxBoardNums[mode] || state.cxBoardNums.six;
@@ -2202,21 +2206,21 @@
     if (box.classList) box.classList.toggle('is-rand', !nums);
   }
 
-  /* ---------------- 口径勾选（六神 / 九星） ----------------
+  /* ---------------- 口径勾选（六神 / 地支） ----------------
      ★ 2026-11-13 用户定稿：**不要那枚 46×48 的大方章**，换成小的"可勾选"控件：
-       视觉 18px 方框 + 两个字（六神 ☐ 九星），整枚 label 40px 高当触控区。
+       视觉 18px 方框 + 两个字（六神 ☐ 地支），整枚 label 40px 高当触控区。
        走真 `input[type=checkbox]`（读屏最稳），aria 由原生语义 + aria-label 承担。
      切换**只放在起课页这一处**：课页 / 盘面同显 / 导出图 / 设置页四处都不许有入口。
      换译法不重新起课：四数照旧，只按同样的四数在新表里再读一遍（六亲随表重算）。 */
   function syncCxMode() {
-    var star = cxMode() === 'star';
-    var cb = $('cxStar'), lab = $('cxMode');
-    if (cb) { cb.checked = star; cb.setAttribute('aria-checked', star ? 'true' : 'false'); }
-    if (lab) lab.classList.toggle('star', star);
-    /* 九星态那三个数的域变了（六神 1–6 / 九星 1–9，末位恒 1–10），占位提示跟着走 */
+    var zhi = cxMode() === 'zhi';
+    var cb = $('cxZhi'), lab = $('cxMode');
+    if (cb) { cb.checked = zhi; cb.setAttribute('aria-checked', zhi ? 'true' : 'false'); }
+    if (lab) lab.classList.toggle('zhi', zhi);
+    /* 地支态那三个数的域变了（六神 1–6 / 地支 1–12，末位恒 1–10），占位提示跟着走 */
     for (var i = 0; i < 3; i++) {
       var el = cxInputEl(i);
-      if (el) el.placeholder = star ? '1–9' : '1–6';
+      if (el) el.placeholder = zhi ? '1–12' : '1–6';
     }
     var g4 = cxInputEl(3);
     if (g4) g4.placeholder = '1–10';
@@ -2317,7 +2321,7 @@
     var r1 = L.three.map(function (s) {
       /* 主题色优先（--el-*）；空亡不给颜色 —— 它固定走 .void 的 --ink-3 灰、无线 */
       var tint = s.void ? '' : wxColor(s.el, s.color);
-      return xcellHTML('', s.name || '—', '', tint, s.void ? 'void' : '');
+      return xcellHTML('', s.label || s.name || '—', '', tint, s.void ? 'void' : '');
     }).join('') + xcellHTML('', L.stem || '—', '', '');
     var r2 = L.three.map(function (s) {
       return xcellHTML('', s.qin || '—', '', '', 'qin');
@@ -2352,20 +2356,21 @@
   }
 
   /* 串星课 · 读法（弹层）：正文改用 web/js/cxhelp.js 的原文再加工稿（window.CxHelp），
-     本函数只管接线 + 在九星态顶部插一行口径提示 —— **正文一个字都不改**。
+     本函数只管接线 + 在地支态顶部插一行口径提示 —— **正文一个字都不改**。
      （用户 2026-11-13 追加：读法定为「方案 A 素纸分节卡」并去掉「掌诀」一节，
        那两处都在 cxhelp.js 里改，这里不用动。） */
   function openXkHelp() {
     var H = window.CxHelp;
     var body = (H && H.html) ? H.html : '';
     if (!body) { toast('读法没加载（js/cxhelp.js）'); return; }
-    /* 外壳由这里自己拼（不用 CxHelp.sheet()）：九星态要在正文**之前**插一行口径提示，
+    /* 外壳由这里自己拼（不用 CxHelp.sheet()）：地支态要在正文**之前**插一行口径提示，
        而往 cxhelp 的成品字符串里塞锚点是易碎做法 —— 它改内部结构就断。
        提示行用 app.css 里自己的类 .cxhnote（类名在自己的语料里，不依赖 cxhelp 的样式表）。 */
-    var note = (cxMode() === 'star')
-      ? '<p class="cxhnote"><b>九星口径</b>：同一组四数、同一段连根，三宫改读九星 —— '
-        + '1 天蓬 · 2 天芮 · 3 天冲 · 4 天辅 · 5 天禽 · 6 天心 · 7 天柱 · 8 天任 · 9 天英，'
-        + '不按阳顺阴逆。下面正文仍是原文的六神口径，把神名换成星名读即可。</p>'
+    var note = (cxMode() === 'zhi')
+      ? '<p class="cxhnote"><b>地支口径</b>：同一组四数、同一段连根，三宫改读十二地支 —— '
+        + '1 子 · 2 丑 · 3 寅 · 4 卯 · 5 辰 · 6 巳 · 7 午 · 8 未 · 9 申 · 10 酉 · 11 戌 · 12 亥，'
+        + '起始位算 1（1 到子，2 到丑），到 12 回 1。下面正文仍是原文的六神口径，'
+        + '把神名换成地支、五行按地支读即可。</p>'
       : '';
     openSheet('<div class="bar"></div><h2>串星<b>课 · 读法</b></h2>'
       + '<div class="sub">起课 · 天干论 · 六亲 · 实例 · 类象</div>'
@@ -2388,7 +2393,7 @@
       + '不会把这里的数偷偷带过去；懒得填就切<b>随机</b>档，点「起课」那一刻现抽四个数、'
       + '弹层「重排」再抽一组（抽的是<b>四数</b>、不抽时刻）。</p>'
       + '<p class="docp">抽数的域跟着口径走 —— <b>六神</b>：前三数 1–6；'
-      + '<b>九星</b>：前三数 1–9（不然天心 / 天柱 / 天任 / 天英永远抽不到）；末位天干两套都是 1–10。</p>'
+      + '<b>地支</b>：前三数 1–12（十二支都抽得到）；末位天干两套都是 1–10。</p>'
       + '<p class="docp" style="color:var(--ink-3)">四数只决定三宫与天干：'
       + '三宫按<b>连根数起</b>（数到哪一宫，下一数从那宫重新起 1），第四数定天干，六亲再按五行生克落。</p>'
       + '<button class="btn" style="width:100%;margin-top:12px" id="btnCxNumsHelpOk">知道了</button>');
@@ -2998,11 +3003,11 @@
     $('cxPopAgain').addEventListener('click', recastLesson);
     /* 「读法」：入口在课页弹窗标题右侧（2026-11-02 排查项 8） */
     $('cxPopHelp').addEventListener('click', openXkHelp);
-    /* 口径勾选（六神 ☐ 九星）：**只有起课页这一处**。
+    /* 口径勾选（六神 ☐ 地支）：**只有起课页这一处**。
        换的是三宫的名字与随之重算的六亲；四数与天干一个不动。
        ⚠ 它不在设置页出现、也不进分段；课页 / 同显 / 导出图里都不许有 —— 用户 2026-11-13 的硬约束。 */
-    $('cxStar').addEventListener('change', function () {
-      setCxMode(this.checked ? 'star' : 'six');
+    $('cxZhi').addEventListener('change', function () {
+      setCxMode(this.checked ? 'zhi' : 'six');
     });
     /* 档位：时间 / 数字 / 随机（时间在前且默认） */
     $('segCxSrc').addEventListener('click', function (e) {

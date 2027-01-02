@@ -748,8 +748,8 @@
    * 课页上没有九宫盘，所以不能套 render() 那套盘面几何 —— 这里只画：
    * 标题 → 时刻 / 四柱 / 局·节气与农历 → **四数副行** → 上四格（三宫 + 天干）→ 下三格（六亲）。
    * L 由 ui.js 的 cxMakeLesson() 算好传进来（同一份数据，省得两处口径打架），形状：
-   *   { mode:'six'|'star', modeName:'六神'|'九星', nums:[4], stem, ganEl,
-   *     from:'time'|'nums', zero, three:[{name, el, qin, color, void}] }
+   *   { mode:'six'|'zhi', modeName:'六神'|'地支', nums:[4], stem, ganEl,
+   *     from:'time'|'nums', zero, three:[{name, label, el, qin, color, void}] }
    * ★ 2026-11-23：出图尺寸改**横 1000×667（3:2）**（与设置里 .sh.lesson 那枚 36×24 的示意框
    *   同一比例）。课块外面仍是一张卡，卡下仍有一行注解，
    *   四数副行插在卡上 —— 行位是写死的槽，结构上不可能重叠。
@@ -758,8 +758,8 @@
    * 课页上没有九宫盘，所以不能套 render() 那套盘面几何 —— 这里只画：
    * 标题 → 时刻 / 四柱 / 局·节气与农历 → **四数副行** → 上四格（三宫 + 天干）→ 下三格（六亲）。
    * L 由 ui.js 的 cxMakeLesson() 算好传进来（同一份数据，省得两处口径打架），形状：
-   *   { mode:'six'|'star', modeName:'六神'|'九星', nums:[4], stem, ganEl,
-   *     from:'time'|'nums'|'rand', zero, three:[{name, el, qin, color, void}] }
+   *   { mode:'six'|'zhi', modeName:'六神'|'地支', nums:[4], stem, ganEl,
+   *     from:'time'|'nums'|'rand', zero, three:[{name, label, el, qin, color, void}] }
    * ★ 2026-11-23：出图尺寸**横 1000×667（3:2）**（与设置里 .sh.lesson 那枚 36×24 的示意框同一比例）。
    * ★ 空亡在屏幕上是「只压灰、不加线」，出图同步：颜色换 ink3，一道线都不画。
    * ★ 卡片下面那行「三宫 = 天宫 · 地宫 · 人宫　第四格 主体 = 天干」**已整行删除**
@@ -868,7 +868,8 @@
     var padX = cardW * 0.06, padTop = 70;
     var cardH = padTop + NAME * 0.94 + 96 + 18 + cardW * 0.022;
     var cardTop = (H - cardH) / 2;
-    var names = L ? [L.three[0].name, L.three[1].name, L.three[2].name, L.stem] : ['—', '—', '—', '—'];
+    var names = L ? [L.three[0].label || L.three[0].name, L.three[1].label || L.three[1].name,
+                     L.three[2].label || L.three[2].name, L.stem] : ['—', '—', '—', '—'];
     var voided = L ? [!!L.three[0].void, !!L.three[1].void, !!L.three[2].void, false] : [false, false, false, false];
     var cols = L ? [elColorOf(P, L.three[0]), elColorOf(P, L.three[1]), elColorOf(P, L.three[2]), P.ink]
       : [P.ink, P.ink, P.ink, P.ink];
@@ -969,7 +970,7 @@
       var by = y + (XK.name.base + XK.name.step * i) * k;
       ctx.font = XK.name.w + ' ' + (XK.name.fs * k).toFixed(1) + 'px ' + SERIF;
       ctx.fillStyle = t.void ? (P.ink3 || P.ink) : (cols[i] || P.ink);
-      ctx.fillText(t.name || '—', x + XK.name.x * k, by);
+      ctx.fillText(t.label || t.name || '—', x + XK.name.x * k, by);
       ctx.font = '400 ' + (XK.qin.fs * k).toFixed(1) + 'px ' + SERIF;
       ctx.fillStyle = P.ink3 || P.ink;
       ctx.fillText(t.qin || '—', x + XK.qin.x * k, y + (XK.qin.base + XK.name.step * i) * k);

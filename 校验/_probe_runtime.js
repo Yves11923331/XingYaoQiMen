@@ -97,7 +97,7 @@ function target() {
 
   /* ★ 2026-11-13 用户追加的五条结构：三档（时间 / 数字 / 随机）＋ 口径勾选。
      jsdom 那边已经逐条断言过，这里只做「真 Chromium 里点得动」的复核：
-     换档 → 填数 → 起课 → 勾九星 → 课页当场换表 → 随机档抽数 → 重排再抽。 */
+     换档 → 填数 → 起课 → 勾地支 → 课页当场换表 → 随机档抽数 → 重排再抽。 */
   await step(async () => {
     await page.evaluate(() => document.getElementById('sheet').classList.remove('on'));
     await page.click('#tabbar button[data-view="chuanxing"]');
@@ -150,19 +150,18 @@ function target() {
     await page.waitForTimeout(280);
     await page.click('#cxMode');
     await page.waitForTimeout(300);
-    const cbOn = await page.evaluate(() => document.getElementById('cxStar').checked);
-    if (!cbOn) bad.push('点 label 应把口径勾到九星');
+    const cbOn = await page.evaluate(() => document.getElementById('cxZhi').checked);
+    if (!cbOn) bad.push('点 label 应把口径勾到地支');
     await page.click('#btnCastX');
     await page.waitForTimeout(420);
-    const star = await page.evaluate(() => ({
-      checked: document.getElementById('cxStar').checked,
+    const zhi = await page.evaluate(() => ({
+      checked: document.getElementById('cxZhi').checked,
       nm: [...document.querySelectorAll('#cxPopGrid .nm')].map(n => n.textContent).join('/'),
       sub: document.getElementById('cxPopSub').textContent
     }));
-    if (star.nm !== '天蓬/天禽/天心/庚/子孙/父母/兄弟') bad.push('切九星后课页不对：' + star.nm);
-    if (star.sub.indexOf('九星') < 0) bad.push('切九星后副行没标九星：' + star.sub);
-    if (/禽芮/.test(star.nm)) bad.push('九星表里不该出现「禽芮」合写');
-    /* 返回 → 随机档：起课抽四数、重排再抽；此时是九星，三宫域 1–9 */
+    if (zhi.nm !== '子水/辰土/巳火/庚/子孙/父母/官鬼') bad.push('切地支后课页不对：' + zhi.nm);
+    if (zhi.sub.indexOf('地支') < 0) bad.push('切地支后副行没标地支：' + zhi.sub);
+    /* 返回 → 随机档：起课抽四数、重排再抽；此时是地支，三宫域 1–12 */
     await page.click('#cxPopBack');
     await page.waitForTimeout(250);
     await page.evaluate(() => document.querySelector('#segCxSrc button[data-src="rand"]').click());
@@ -177,8 +176,8 @@ function target() {
     }));
     if (!rand.pop) bad.push('随机档点「起课」没出课');
     if (rand.btns !== 0) bad.push('随机档不该有任何按钮（重复的 ⓘ 已并入横栏右下角那一枚），实得 ' + rand.btns + ' 颗');
-    if (rand.echo.some(n => !(n >= 1 && n <= 10))) bad.push('随机档四数越界：' + rand.echo.join('/'));
-    if (rand.echo.slice(0, 3).some(n => n > 9)) bad.push('九星随机三宫应 ≤9：' + rand.echo.join('/'));
+    if (rand.echo.slice(0, 3).some(n => !(n >= 1 && n <= 12))) bad.push('地支随机三宫应 1–12：' + rand.echo.join('/'));
+    if (!(rand.echo[3] >= 1 && rand.echo[3] <= 10)) bad.push('随机档末位应 1–10：' + rand.echo.join('/'));
     if (rand.sub.indexOf('随机') < 0) bad.push('随机档副行没标「随机」：' + rand.sub);
     let changed = false, prev = rand.echo.join(',');
     for (let i = 0; i < 8 && !changed; i++) {
@@ -192,7 +191,7 @@ function target() {
     await page.waitForTimeout(200);
     console.log('  串星页三档：' + seg.txt.join('/') + ' · 时间档四数 ' + t.nums
       + ' · 1527 六神=' + six.nm.split('/').slice(0, 4).join('/')
-      + ' · 九星=' + star.nm.split('/').slice(0, 4).join('/')
+      + ' · 地支=' + zhi.nm.split('/').slice(0, 4).join('/')
       + ' · 随机=' + rand.echo.join('/'));
   }, '串星三档与口径勾选');
 
@@ -228,7 +227,7 @@ function target() {
       const r = (el) => el.getBoundingClientRect();
       const maxBtn = (sel) => Math.max(...[...document.querySelectorAll(sel)].map(b => r(b).height));
       const tc = document.getElementById('cxTimecard');
-      const cb = document.getElementById('cxStar').getBoundingClientRect();
+      const cb = document.getElementById('cxZhi').getBoundingClientRect();
       const lab = document.getElementById('cxMode').getBoundingClientRect();
       return {
         tc: r(tc).height,
@@ -252,7 +251,7 @@ function target() {
       bad.push('起盘页 / 串星页的时间卡还有投影：' + home.shadow + ' | ' + cx.shadow);
     }
     if (cx.cb.w > 22 || cx.cb.h > 22) bad.push('勾选框视觉应 ≤22px，实得 ' + cx.cb.w + '×' + cx.cb.h);
-    /* 2026-11-13 末轮：九星勾选已进横栏当第四格，高度由横栏决定（32.8）——
+    /* 2026-11-13 末轮：口径勾选已进横栏当第四格，高度由横栏决定（32.8）——
        横向仍要求 ≥40（现在 60），纵向放宽到 ≥30，并**必须与横栏同高**（±1），
        否则说明有人偷偷把它撑高、把横栏撑歪了。 */
     if (cx.lab.w < 40 || cx.lab.h < 30) bad.push('勾选触控区应 ≥40×30，实得 ' + cx.lab.w.toFixed(1) + '×' + cx.lab.h.toFixed(1));

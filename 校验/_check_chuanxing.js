@@ -1,5 +1,5 @@
 /* ============================================================================
- * _check_chuanxing.js —— 串星（小六壬·加干 / 加星）页面集成自测（jsdom，跑真 index.html）
+ * _check_chuanxing.js —— 串星（小六壬·加干 / 加支）页面集成自测（jsdom，跑真 index.html）
  * 跑法：NODE_PATH=/root/dsh-dom/node_modules node 校验/_check_chuanxing.js
  *
  * 分工（三道门各管一层，别互相越界）：
@@ -9,8 +9,8 @@
  *
  * 2026-11-13 用户追加的五条结构（本文件按它断言）：
  *   ① 分段三档 时间 / 数字 / 随机，默认「时间」；数字档里**没有**「此刻 / 随机四数」；
- *      随机档＝点「起课」当下抽四数、弹层「重排」再抽，域随译法（六神 1–6 / 九星 1–9，末位 1–10）。
- *   ② 六神/九星 是**可勾选控件**（真 input[type=checkbox]），原来那枚 46×48 大方章已整套删除；
+ *      随机档＝点「起课」当下抽四数、弹层「重排」再抽，域随译法（六神 1–6 / 地支 1–12，末位 1–10）。
+ *   ② 六神/地支 是**可勾选控件**（真 input[type=checkbox]），原来那枚 46×48 大方章已整套删除；
  *      仍只在起课页出现一处，课页 / 盘面同显 / 导出图 / 设置页四处都没有。
  *   ③ 三档里都不写结果：数字档四格下没有译名、没有六亲预览行（六神名一律到课页看）。
  *   ④ 时间卡 / 分段按钮 / 起课按钮 与起盘页对齐（≤2px）。
@@ -22,7 +22,7 @@
  * 其余断言：五例对表（1527 / 1158 / 1724 / 9444 / 命造 1316）、连根判别性（只用 1527 与 9444）、
  * 双译法不变量（四数与天干一字不变 / 三宫换表 / 六亲必重算）、0 归一、越界值放行、
  * 非法输入不落半成品课、空亡只灰无线、盘面同显（课在中宫·随机取数）、导出图三路参数、
- * 读法七节 + 九星口径提示，以及原有的底栏 / 时刻卡 showPicker / 设置项 / 阴盘那几组。
+ * 读法七节 + 地支口径提示，以及原有的底栏 / 时刻卡 showPicker / 设置项 / 阴盘那几组。
  *
  * 对表用的「参考实现」写在文件里，**不引用 web/js 的任何东西**（含 cx.js）：
  * 六亲走口径表 §4.3 的 5×10 全表（不是从生克推），连根走 p=(p+kd(n,k)−1) mod k。
@@ -45,8 +45,8 @@ const stripHtmlComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '');
 /* ---------------------------------------------------------------- 参考实现 */
 const SIXN = ['大安', '留连', '速喜', '赤口', '小吉', '空亡'];
 const SIXWX = ['木', '土', '火', '金', '水', '土'];
-const STARN = ['天蓬', '天芮', '天冲', '天辅', '天禽', '天心', '天柱', '天任', '天英'];
-const STARWX = ['水', '土', '木', '木', '土', '金', '金', '土', '火'];
+const ZHIN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+const ZHIWX = ['水', '土', '木', '木', '土', '火', '火', '土', '金', '金', '土', '水'];
 const GAN10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const GANWX = { '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土',
                 '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水' };
@@ -70,15 +70,16 @@ function chainIdx(nums, k) {
 }
 /* 反例：每一数都从表首起数（不连根）—— 用来证明 1527 / 9444 有判别力 */
 function naiveNames(nums, mode) {
-  const T = mode === 'star' ? STARN : SIXN, k = mode === 'star' ? 9 : 6;
+  const T = mode === 'zhi' ? ZHIN : SIXN, k = mode === 'zhi' ? 12 : 6;
   return [0, 1, 2].map((i) => T[(kd(+nums[i], k) - 1) % k]);
 }
 function refLesson(nums, mode) {
-  const star = mode === 'star';
-  const T = star ? STARN : SIXN, W = star ? STARWX : SIXWX, k = star ? 9 : 6;
+  const zhi = mode === 'zhi';
+  const T = zhi ? ZHIN : SIXN, W = zhi ? ZHIWX : SIXWX, k = zhi ? 12 : 6;
   const idx = chainIdx(nums, k);
   const stem = GAN10[kd(+nums[3], 10) - 1];
-  return { names: idx.map((i) => T[i]), qins: idx.map((i) => qinRef(W[i], stem)), stem, idx };
+  return { names: idx.map((i) => T[i]), labels: idx.map((i) => zhi ? T[i] + W[i] : T[i]),
+           qins: idx.map((i) => qinRef(W[i], stem)), stem, idx };
 }
 
 /* ---------------------------------------------------------------- 计数 */
@@ -163,7 +164,7 @@ async function boot(seed) {
   /* ---------------------------------------------------- 页面小工具 */
   const SEGSRC = ['time', 'nums', 'rand'];
   const IN = ['cxN0', 'cxN1', 'cxN2', 'cxN3'];
-  const ALLNAMES = /大安|留连|速喜|赤口|小吉|空亡|天蓬|天芮|天冲|天辅|天禽|天心|天柱|天任|天英/;
+  const ALLNAMES = /大安|留连|速喜|赤口|小吉|空亡|子|丑|寅|卯|辰|巳|午|未|申|酉|戌|亥/;
 
   function segBar() { return $('segCxSrc'); }
   function segBtn(src) {
@@ -192,21 +193,21 @@ async function boot(seed) {
       el.dispatchEvent(new win.Event('input', { bubbles: true }));
     });
   }
-  function mode() { return $('cxStar').checked ? 'star' : 'six'; }
+  function mode() { return $('cxZhi').checked ? 'zhi' : 'six'; }
   function setMode(m) {
-    const want = (m === 'star');
-    if ($('cxStar').checked === want) return;
-    $('cxStar').click();               /* 真点一下（change 由浏览器/JS 触发） */
-    if ($('cxStar').checked !== want) {        /* 有的环境不派发 change，退一步手派 */
-      $('cxStar').checked = want;
-      $('cxStar').dispatchEvent(new win.Event('change', { bubbles: true }));
+    const want = (m === 'zhi');
+    if ($('cxZhi').checked === want) return;
+    $('cxZhi').click();               /* 真点一下（change 由浏览器/JS 触发） */
+    if ($('cxZhi').checked !== want) {        /* 有的环境不派发 change，退一步手派 */
+      $('cxZhi').checked = want;
+      $('cxZhi').dispatchEvent(new win.Event('change', { bubbles: true }));
     }
   }
   function expectLesson(label, nums, m) {
     const r = refLesson(nums, m);
     const nm = cellNm();
     eq(nm.length, 7, label + ' · 课页七格（上四下三）');
-    eq(nm.slice(0, 3).join('/'), r.names.join('/'), label + ' · 三宫名');
+    eq(nm.slice(0, 3).join('/'), r.labels.join('/'), label + ' · 三宫名');
     eq(nm[3], r.stem, label + ' · 天干');
     eq(nm.slice(4).join('/'), r.qins.join('/'), label + ' · 三宫六亲');
     return r;
@@ -433,46 +434,45 @@ async function boot(seed) {
     castNums(['1', '5', '2', '7'], '1527 六神');
     eq(cellNm().join('/'), '大安/小吉/空亡/庚/妻财/子孙/父母', '1527 六神对表（底本 L13）');
     eq(win.App.state.cxLesson.nums.join(''), '1527', '课里记的四数');
-    setMode('star');
-    expectLesson('1527 九星', ['1', '5', '2', '7'], 'star');
-    eq(cellNm().join('/'), '天蓬/天禽/天心/庚/子孙/父母/兄弟', '1527 九星对表');
+    setMode('zhi');
+    expectLesson('1527 地支', ['1', '5', '2', '7'], 'zhi');
+    eq(cellNm().join('/'), '子水/辰土/巳火/庚/子孙/父母/官鬼', '1527 地支对表（三宫显示支＋五行两字）');
     eq(win.App.state.cxLesson.nums.join(''), '1527', '切译法后四数一字不变');
     eq(win.App.state.cxLesson.stem, '庚', '切译法后天干一字不变');
-    has($('cxPopSub').textContent, '九星', '切完课页副行应标九星');
-    hasNot($('cxPopGrid').textContent, '禽芮', '九星表里不该出现「禽芮」合写');
+    has($('cxPopSub').textContent, '地支', '切完课页副行应标地支');
     closePop();
     /* —— 10/5/5/9 ＋ 壬 —— */
-    castNums(['10', '5', '5', '9'], '10/5/5/9 九星');
-    eq(cellNm().join('/'), '天蓬/天禽/天英/壬/兄弟/官鬼/妻财', '10/5/5/9 九星对表');
+    castNums(['10', '5', '5', '9'], '10/5/5/9 地支');
+    eq(cellNm().join('/'), '酉金/丑土/巳火/壬/父母/官鬼/妻财', '10/5/5/9 地支对表（三宫显示支＋五行两字）');
     setMode('six');
     eq(cellNm().join('/'), '赤口/留连/空亡/壬/父母/官鬼/官鬼', '10/5/5/9 六神对表');
     eq(win.App.state.cxLesson.nums.join(','), '10,5,5,9', '来回切译法，四数仍不变');
     eq(win.App.state.cxLesson.stem, '壬', '来回切译法，天干仍不变');
     /* 六亲必须跟着变（拿旧六亲锁死是错的） */
-    ok(cellNm().slice(4).join('/') !== '兄弟/官鬼/妻财', '六亲必须随译法重算，不能沿用九星那份');
+    ok(cellNm().slice(4).join('/') !== '父母/官鬼/妻财', '六亲必须随译法重算，不能沿用地支那份');
     closePop();
-    /* —— 六神 / 九星的域与占位提示 —— */
+    /* —— 六神 / 地支的域与占位提示 —— */
     setMode('six');
     eq([IN[0], IN[1], IN[2]].map((id) => $(id).placeholder).join('/'), '1–6/1–6/1–6', '六神态三宫占位应为 1–6');
     eq($(IN[3]).placeholder, '1–10', '末位占位恒为 1–10');
-    setMode('star');
-    eq([IN[0], IN[1], IN[2]].map((id) => $(id).placeholder).join('/'), '1–9/1–9/1–9', '九星态三宫占位应为 1–9');
+    setMode('zhi');
+    eq([IN[0], IN[1], IN[2]].map((id) => $(id).placeholder).join('/'), '1–12/1–12/1–12', '地支态三宫占位应为 1–12');
   });
 
-  /* ==================================================== ⑩ 九星星序 1–9 */
-  await group('⑩ 九星星序（1 天蓬 … 9 天英，天禽独立第 5）', async () => {
-    setMode('star');
+  /* ==================================================== ⑩ 十二地支序 1–12 */
+  await group('⑩ 地支顺序（1 子 … 12 亥，连根，12 回 1）', async () => {
+    setMode('zhi');
     closePop();
     const got = [];
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 1; i <= 12; i++) {
       closePop();
-      castNums([String(i), '1', '1', '1'], '星序 ' + i);
+      castNums([String(i), '1', '1', '1'], '支序 ' + i);
       got.push(cellNm()[0]);
     }
-    eq(got.join('/'), STARN.join('/'), '天宫应严格按星序 1–9');
-    eq(got[4], '天禽', '第 5 格应是独立的天禽（不是「禽芮」）');
-    hasNot(got.join('/'), '禽芮', '九星表里不该出现「禽芮」');
-    hasNot(doc.querySelector('#cxPopGrid').innerHTML, '禽芮', '课页 HTML 里不该有「禽芮」');
+    eq(got.join('/'), ZHIN.map((z, i) => z + ZHIWX[i]).join('/'), '天宫应严格按地支序 1–12（显示支＋五行）');
+    eq(got[0], '子水', '1 → 子（起始位自数一次）');
+    eq(got[1], '丑土', '2 → 子→丑（显示丑土）');
+    eq(got[11], '亥水', '12 → 亥');
     closePop();
   });
 
@@ -489,14 +489,14 @@ async function boot(seed) {
     eq(cellNm().join('/'), '空亡/小吉/赤口/癸/官鬼/兄弟/父母', '六神域 (6,6,6,10) 应与 0000 完全等价');
     hasNot($('cxPopSub').textContent, '零课', '不是全 0 就不该标「零课」');
     closePop();
-    /* 九星域：0000 ＝ 天英·天任·天柱·癸；与 (9,9,9,10) 等价 */
-    setMode('star');
-    castNums(['0', '0', '0', '0'], '九星 0000');
-    eq(cellNm().join('/'), '天英/天任/天柱/癸/妻财/官鬼/父母', '九星域 0000（0 按 9 论 ＝ 天英）');
-    has($('cxPopSub').textContent, '零课', '九星域全 0 也应标「零课」');
+    /* 地支域：0000 ＝ 亥·戌·酉·癸；与 (12,12,12,10) 等价 */
+    setMode('zhi');
+    castNums(['0', '0', '0', '0'], '地支 0000');
+    eq(cellNm().join('/'), '亥水/戌土/酉金/癸/兄弟/官鬼/父母', '地支域 0000（0 按 12 论 ＝ 亥）');
+    has($('cxPopSub').textContent, '零课', '地支域全 0 也应标「零课」');
     closePop();
-    castNums(['9', '9', '9', '10'], '九星 9990');
-    eq(cellNm().join('/'), '天英/天任/天柱/癸/妻财/官鬼/父母', '九星域 (9,9,9,10) 应与 0000 等价');
+    castNums(['12', '12', '12', '10'], '地支 12/12/12/10');
+    eq(cellNm().join('/'), '亥水/戌土/酉金/癸/兄弟/官鬼/父母', '地支域 (12,12,12,10) 应与 0000 等价');
     closePop();
     setMode('six');
     /* 单个 0 与 2 位越界值：放行，按自然循环 */
@@ -602,33 +602,33 @@ async function boot(seed) {
     ok(changed, '随机档「重排」应再抽一组四数（12 次都没变说明没重抽）');
     closePop();
 
-    /* 九星域：前三数 1–9（否则天心 / 天柱 / 天任 / 天英永远抽不到） */
-    setMode('star');
-    const starDraws = [];
+    /* 地支域：前三数 1–12（十二支都要抽得到） */
+    setMode('zhi');
+    const zhiDraws = [];
     for (let i = 0; i < 300; i++) {
       closePop();
       $('btnCastX').click();
-      if (!popOn()) throw new Error('九星随机第 ' + (i + 1) + ' 次「起课」没出课');
-      starDraws.push(win.App.state.cxRandNums.slice());
+      if (!popOn()) throw new Error('地支随机第 ' + (i + 1) + ' 次「起课」没出课');
+      zhiDraws.push(win.App.state.cxRandNums.slice());
     }
-    eq(flat3(starDraws).filter((n) => n < 1 || n > 9).length, 0, '九星随机：三宫必须都在 1–9');
-    ok(Math.max(...flat3(starDraws)) >= 7, '九星随机：300 次必须出现过 ≥7');
-    ok(Math.max(...flat3(starDraws)) === 9, '九星随机：300 次应抽到过 9');
-    eq(flat4(starDraws).filter((n) => n < 1 || n > 10).length, 0, '九星随机末位必须都在 1–10');
+    eq(flat3(zhiDraws).filter((n) => n < 1 || n > 12).length, 0, '地支随机：三宫必须都在 1–12');
+    ok(Math.max(...flat3(zhiDraws)) >= 10, '地支随机：300 次必须出现过 ≥10');
+    ok(Math.max(...flat3(zhiDraws)) === 12, '地支随机：300 次应抽到过 12');
+    eq(flat4(zhiDraws).filter((n) => n < 1 || n > 10).length, 0, '地支随机末位必须都在 1–10');
     /* 抽出来的每一课都自洽（页面课页 = 参考实现） */
     const lastNums = win.App.state.cxRandNums.slice();
-    expectLesson('九星随机末课', lastNums.map(String), 'star');
+    expectLesson('地支随机末课', lastNums.map(String), 'zhi');
     closePop();
     setMode('six');
     console.log('    随机域：六神 300 次 max=' + Math.max(...flat3(sixDraws))
-      + '，九星 300 次 max=' + Math.max(...flat3(starDraws)) + '（末位均 1–10 且抽到过 10）');
+      + '，地支 300 次 max=' + Math.max(...flat3(zhiDraws)) + '（末位均 1–10 且抽到过 10）');
   });
 
   /* ==================================================== ⑭ 五条结构之②：口径勾选控件 */
   await group('⑭ 口径勾选（checkbox · 只在起课页一处）', async () => {
     setTab('nums');
-    const cb = $('cxStar');
-    ok(!!cb, '应有勾选控件 #cxStar');
+    const cb = $('cxZhi');
+    ok(!!cb, '应有勾选控件 #cxZhi');
     eq(cb.tagName, 'INPUT', '勾选控件的标签名应是 INPUT');
     eq(cb.getAttribute('type'), 'checkbox', '应是真 checkbox');
     /* 契约是「起课页 1 枚、四处 0」；这里再看一眼其余两页也不许有（= 全页只有这一枚） */
@@ -636,23 +636,23 @@ async function boot(seed) {
       '0/0', '起盘页 / 盘面页也不该有 checkbox');
     ok($('view-chuanxing').contains(cb), '勾选控件应在起课页内');
     ok($('cxMode') && $('cxMode').contains(cb), '勾选控件应包在 label#cxMode 里（label 才是触控区）');
-    eq($('cxMode').getAttribute('for') || '', 'cxStar', 'label 的 for 应指向 cxStar');
+    eq($('cxMode').getAttribute('for') || '', 'cxZhi', 'label 的 for 应指向 cxZhi');
     /* 勾选状态与 aria 同步 */
-    setMode('star');
-    eq(cb.checked, true, '九星态：checked=true');
-    eq(cb.getAttribute('aria-checked'), 'true', '九星态：aria-checked=true');
-    ok($('cxMode').classList.contains('star'), '九星态：label 应挂 .star（六神/九星哪边亮色靠它）');
+    setMode('zhi');
+    eq(cb.checked, true, '地支态：checked=true');
+    eq(cb.getAttribute('aria-checked'), 'true', '地支态：aria-checked=true');
+    ok($('cxMode').classList.contains('zhi'), '地支态：label 应挂 .zhi（六神/地支哪边亮色靠它）');
     setMode('six');
     eq(cb.checked, false, '六神态：checked=false');
     eq(cb.getAttribute('aria-checked'), 'false', '六神态：aria-checked=false');
-    ok(!$('cxMode').classList.contains('star'), '六神态：label 不该挂 .star');
+    ok(!$('cxMode').classList.contains('zhi'), '六神态：label 不该挂 .zhi');
     /* 点 label 上那两个字也要能切（整枚 label 是触控区） */
     const before = cb.checked;
-    $('cxMode').querySelector('.t9').click();
-    eq(cb.checked, !before, '点 label 里的「九星」两字应能切换');
-    $('cxMode').querySelector('.t9').click();   /* 只剩「九星」两字（六神两字已去），点它也要能切 */
+    $('cxMode').querySelector('.t12').click();
+    eq(cb.checked, !before, '点 label 里的「地支」两字应能切换');
+    $('cxMode').querySelector('.t12').click();   /* 只剩「地支」两字（六神两字已去），点它也要能切 */
     /* 唯一性：四处都不许有第二枚 */
-    const cnt = (root) => (root ? root.querySelectorAll('input[type=checkbox], .cxseal, [role="checkbox"], #cxSeal, [data-mode="six"], [data-mode="star"]').length : 0);
+    const cnt = (root) => (root ? root.querySelectorAll('input[type=checkbox], .cxseal, [role="checkbox"], #cxSeal, [data-mode="six"], [data-mode="zhi"]').length : 0);
     eq(cnt($('view-chuanxing')), 1, '起课页内应恰好 1 个切换控件');
     eq(cnt($('cxPop')), 0, '课页弹层内切换控件必须为 0（hidden / display:none 也算失败）');
     eq(cnt($('xkMini')), 0, '盘面同显里切换控件必须为 0');
@@ -675,17 +675,17 @@ async function boot(seed) {
     eq([...$('cxPop').querySelectorAll('button')].map((b) => b.id).join('/'),
       'cxPopHelp/cxPopBack/cxPopShot/cxPopAgain', '课页弹层里只该有这四颗按钮');
     /* 离开再进页：仍记得上次 */
-    setMode('star');
+    setMode('zhi');
     doc.querySelector('#tabbar button[data-view="home"]').click();
     doc.querySelector('#tabbar button[data-view="chuanxing"]').click();
-    eq($('cxStar').checked, true, '离开串星页再回来应记得上次是九星');
-    eq([IN[0], IN[1], IN[2]].map((id) => $(id).placeholder).join('/'), '1–9/1–9/1–9', '回页后占位也应是九星的 1–9');
+    eq($('cxZhi').checked, true, '离开串星页再回来应记得上次是地支');
+    eq([IN[0], IN[1], IN[2]].map((id) => $(id).placeholder).join('/'), '1–12/1–12/1–12', '回页后占位也应是地支的 1–12');
     /* 动画那条路：不许把界面卡在旧态（170ms 后自己收尾） */
     A.setReduce(false);
-    $('cxStar').click();
+    $('cxZhi').click();
     eq(win.Store.settings.cxMode, 'six', '关掉「减少动态效果」时：点下去先落偏好');
     await sleep(300);
-    eq($('cxStar').checked, false, '动画跑完 300ms 后：勾选状态应已落到六神');
+    eq($('cxZhi').checked, false, '动画跑完 300ms 后：勾选状态应已落到六神');
     eq(win.Store.settings.cxMode, 'six', '动画跑完：偏好也已落到六神（刷新后记得住）');
     if (popOn() && $('cxPopSub').textContent !== '—') has($('cxPopSub').textContent, '六神', '课页开着时副行应换成六神');
     A.setReduce(true);
@@ -823,8 +823,8 @@ async function boot(seed) {
     closePop();
   });
 
-  /* ==================================================== ⑲ 读法（原文七节 + 九星提示） */
-  await group('⑲ 读法弹层（七节 · 无「小六壬」· 九星态加一行口径提示）', async () => {
+  /* ==================================================== ⑲ 读法（原文七节 + 地支提示） */
+  await group('⑲ 读法弹层（七节 · 无「小六壬」· 地支态加一行口径提示）', async () => {
     setMode('six');
     setTab('nums');
     closePop();
@@ -837,20 +837,20 @@ async function boot(seed) {
     has(t6, '串星课', '读法正文应是「串星课」口径');
     hasNot(t6, '小六壬', '读法正文里不该再有「小六壬」');
     hasNot(t6, '掌诀', '读法已去掉「掌诀」一节');
-    eq(doc.querySelectorAll('#sheet .cxhnote').length, 0, '六神态不该插「九星口径」提示行');
+    eq(doc.querySelectorAll('#sheet .cxhnote').length, 0, '六神态不该插「地支口径」提示行');
     ok(win.CxHelp && win.CxHelp.sections && win.CxHelp.sections.length === 7,
       'window.CxHelp.sections 应是七节，实得 ' + (win.CxHelp && win.CxHelp.sections && win.CxHelp.sections.length));
     $('btnXkHelpOk').click();
     ok(!$('sheet').classList.contains('on'), '点「知道了」应关掉读法');
-    /* 九星态：正文前多一行口径提示，正文一字不改 */
-    setMode('star');
+    /* 地支态：正文前多一行口径提示，正文一字不改 */
+    setMode('zhi');
     $('cxPopHelp').click();
-    ok($('sheet').classList.contains('on'), '九星态读法也能打开');
-    eq(doc.querySelectorAll('#sheet .cxhnote').length, 1, '九星态应插恰好一行 .cxhnote');
-    has($('sheet').querySelector('.cxhnote').textContent, '九星口径', '提示行应说明这是九星口径');
-    has($('sheet').querySelector('.cxhnote').textContent, '天禽', '提示行应写出星序（含天禽）');
-    has($('sheet').textContent, '串星课', '九星态正文仍是「串星课」');
-    hasNot($('sheet').textContent, '小六壬', '九星态也不许出现「小六壬」');
+    ok($('sheet').classList.contains('on'), '地支态读法也能打开');
+    eq(doc.querySelectorAll('#sheet .cxhnote').length, 1, '地支态应插恰好一行 .cxhnote');
+    has($('sheet').querySelector('.cxhnote').textContent, '地支口径', '提示行应说明这是地支口径');
+    has($('sheet').querySelector('.cxhnote').textContent, '亥', '提示行应写出地支序（到亥）');
+    has($('sheet').textContent, '串星课', '地支态正文仍是「串星课」');
+    hasNot($('sheet').textContent, '小六壬', '地支态也不许出现「小六壬」');
     $('btnXkHelpOk').click();
     setMode('six');
     closePop();
@@ -914,7 +914,7 @@ async function boot(seed) {
     const scoped = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .map((m) => ({ sel: m[1].trim(), body: m[2] }))
       .filter((r) => /#view-chuanxing/.test(r.sel));
-    /* 2026-11-13 末轮：九星勾选成了横栏里的**第四格**（用户要求"比前三格小一点"），
+    /* 2026-11-13 末轮：口径勾选成了横栏里的**第四格**（用户要求"比前三格小一点"），
        所以 `.seg .cxmode*` 允许有自己的字号/内边距 —— 它不是分段行本身。其余照旧禁止。 */
     const TALLOW = /\.cxmode\b/;
     const bad = scoped.filter((r) => /(^|;)\s*(height|min-height|max-height|font-size|line-height|padding)\s*:/.test(r.body)
@@ -1008,21 +1008,26 @@ async function boot(seed) {
     eq(F.doc.querySelector('#segCxSrc button.on').dataset.src, 'time', '新开 App：默认停在时间档');
     eq(f$('cxPanelNums').classList.contains('on'), false, '新开 App：数字档不该显示');
     eq(['cxN0', 'cxN1', 'cxN2', 'cxN3'].map((id) => f$(id).value).join('|'), '|||', '新开 App：数字档四格应是空的');
-    eq(f$('cxStar').checked, false, '新开 App：默认六神（不勾）');
+    eq(f$('cxZhi').checked, false, '新开 App：默认六神（不勾）');
     eq(f$('cxPopGrid').children.length, 0, '还没起课：课页网格应是空的');
     f$('segCxSrc').querySelector('button[data-src="nums"]').click();
     f$('btnCastX').click();
     eq(f$('cxPop').classList.contains('on'), false, '空四格点「起课」不该落课');
     eq(f$('cxPopGrid').children.length, 0, '空四格点「起课」不该留下半成品课');
     has(f$('toast').textContent, '没填', '应提示四数没填');
-    /* 存档里记着九星：新页面一进来就该是九星 */
-    const G2 = await boot({ rev: 3, cxMode: 'star' });
+    /* 存档里记着地支：新页面一进来就该是地支 */
+    const G2 = await boot({ rev: 3, cxMode: 'zhi' });
     G2.doc.querySelector('#tabbar button[data-view="chuanxing"]').click();
-    eq(G2.$('cxStar').checked, true, '存档里是九星：新页面应读回来');
-    eq(G2.$('cxN0').placeholder, '1–9', '存档里是九星：占位也应是 1–9');
+    eq(G2.$('cxZhi').checked, true, '存档里是地支：新页面应读回来');
+    eq(G2.$('cxN0').placeholder, '1–12', '存档里是地支：占位也应是 1–12');
     eq(G2.doc.querySelector('#segCxSrc button.on').dataset.src, 'time', '读回译法不影响默认档（仍是时间）');
-    eq(F.errs.concat(G2.errs).length, 0, '两个新实例都不许有脚本报错：\n      '
-      + F.errs.concat(G2.errs).join('\n      '));
+    /* 旧存档里第二口径是 'star'（九星）：读回来应自动落成地支，不能退回六神 */
+    const G3 = await boot({ rev: 3, cxMode: 'star' });
+    G3.doc.querySelector('#tabbar button[data-view="chuanxing"]').click();
+    eq(G3.$('cxZhi').checked, true, '旧九星存档（star）应迁移成地支（勾上）');
+    eq(G3.$('cxN0').placeholder, '1–12', '旧九星存档迁移后占位应是地支的 1–12');
+    eq(F.errs.concat(G2.errs, G3.errs).length, 0, '三个新实例都不许有脚本报错：\n      '
+      + F.errs.concat(G2.errs, G3.errs).join('\n      '));
   });
 
   /* ==================================================== 收尾 */

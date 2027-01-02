@@ -1,40 +1,41 @@
 /* ============================================================================
- * cx.js —— 串星课引擎（小六壬·加干 / 加星）　2026-11-13
+ * cx.js —— 串星课引擎（小六壬·加干 / 加支）　2027-01-02 改地支口径
  * ----------------------------------------------------------------------------
- * 口径唯一依据：校验/串星课-规则口径-20261113.md（t1 产出）。动算法前先读它。
+ * 口径唯一依据：校验/串星课-规则口径-20261113.md（t1 产出，六神部分）。动算法前先读它。
  * 本文件**只管算、不管画**：不碰 DOM、不碰 ui.js、不读设置、没有副作用、无全局状态。
  *
  * 两套译法（同一套四数，只换三宫那三个符号；mode 由调用方传，缺省 six）：
  *   mode='six'（默认）六神：1 大安·木 / 2 留连·土 / 3 速喜·火 / 4 赤口·金 / 5 小吉·水 / 6 空亡·土
- *   mode='star'        九星：1 天蓬·水 / 2 天芮·土 / 3 天冲·木 / 4 天辅·木 / 5 天禽·土 /
- *                             6 天心·金 / 7 天柱·金 / 8 天任·土 / 9 天英·火，到 9 回 1
- *   九星表**直接用 qimen.js 的 Q.STAR / Q.STAR_WX**（STAR[1..9] 就是天蓬…天英），
- *   不另抄一份；天禽**独立算第 5 格**，绝不出现「禽芮」合写（那是九宫盘转盘的事）。
+ *   mode='zhi'        地支：1 子·水 / 2 丑·土 / 3 寅·木 / 4 卯·木 / 5 辰·土 / 6 巳·火 /
+ *                            7 午·火 / 8 未·土 / 9 申·金 / 10 酉·金 / 11 戌·土 / 12 亥·水，
+ *                            到 12 回 1
+ *   地支顺序写死（用户 2027-01-02 定：串星课的九星口径改成地支）：
+ *   子 丑 寅 卯 辰 巳 午 未 申 酉 戌 亥。五行与历法层 / core.js 的十二支五行同值。
+ *   三宫格显示用 label（支 + 五行两字：子水 / 丑土 …，用户 2027-01-02：「两字更美观」）；
+ *   name 仍是纯地支（逻辑与测试按 name，显示按 label）。
  *
  * 三条最容易写错的地方（口径表里都钉死了，这里再抄一遍）：
  *   ① 连根数起：数到哪一宫，**下一数从那宫重新起 1**（起始位算 1）。
  *      不是"每数都从大安起"。判据是 1527（人宫）与 9444（地宫/人宫）。
- *      两套译法都吃连根：p=(p+k(n)−1) mod 域，p 从 0 起，域 = 6（六神）/ 9（九星）。
- *      用户原话：「连根数起就是小六壬的传统方法，只不过我们把六亲（那一格）换成了九星」。
- *   ② 0 与越界：前三位 0 → **六神域按 6 论、九星域按 9 论**（天英）；末位 0 → 10 论。
- *      「0 按 6 论」= **逐宫退一位**：0000 ＝ 空亡·小吉·赤口·癸，不是三宫全空亡；
- *      六神域 (0,0,0,0) ≡ (6,6,6,10)；九星域 (0,0,0,0) ≡ (9,9,9,10)。
+ *      两套译法都吃连根：p=(p+k(n)−1) mod 域，p 从 0 起，域 = 6（六神）/ 12（地支）。
+ *      用户原话：「按照 子丑寅卯辰巳午未申酉戌亥 的顺序 依旧是连根数起
+ *      比如 1→子 2→子→丑 也就是起始点自作一个数。」
+ *   ② 0 与越界：前三位 0 → **六神域按 6 论、地支域按 12 论**（亥）；末位 0 → 10 论。
+ *      「0 按域末论」= **逐宫退一位**：0000 ＝ 空亡·小吉·赤口·癸（六神）/
+ *      亥·戌·酉·癸（地支），不是三宫全空亡 / 全亥。
+ *      六神域 (0,0,0,0) ≡ (6,6,6,10)；地支域 (0,0,0,0) ≡ (12,12,12,10)。
  *   ③ 六亲以**天干**为主体：生干者父母 / 干生者子孙 / 克干者官鬼 / 干克者妻财 / 同者兄弟
  *      —— 与 ui.js:1940 的 liuQin() 完全同构（连分支顺序都一样，便于对拍）。
- *      六神模式传六神五行、九星模式传星五行。
+ *      六神模式传六神五行、地支模式传地支五行。
  *      ⚠ 小六壬没有奇门那套"甲不上盘"：甲就是 1，**别把 hs===1 → 旬首 那段搬过来**。
  *
- * ⚠ 九星模式**不按阳遁顺飞 / 阴遁逆飞，也不从盘面取值**：纯数字 → 星序
- *   （用户：「不用阳顺阴逆，就正常 1234567891」）。所以同一组四数在任何局、任何时刻、
- *   任何层都得到同一个结果 —— 这条在 校验/_check_cx_engine.js 里有硬断言。
+ * ⚠ 地支模式**不按阳顺阴逆 / 顺飞逆飞，也不从盘面取值**：纯数字 → 支序
+ *   （1 子、2 丑 … 12 亥）。所以同一组四数在任何局、任何时刻、任何层都得到同一个结果。
  *
  * 对外接口（挂 window.CX；node 下同时 module.exports）：
- *   CX.SPEC                           口径版本标签（排障时打印它）
- *   CX.MODES / CX.DEFAULT_MODE        ['six','star'] / 'six'
+ *   CX.DEFAULT_MODE                   'six'
  *   CX.SIX                            六神表 [{key,idx,name,el,yy,color}], 索引 0-5 即顺序
- *   CX.STAR                           九星表 [{key,idx,name,el,yy,color}], 索引 0-8 即星序
- *   CX.SIX_BY_KEY / CX.STAR_BY_KEY    反查
- *   CX.indexOf(name) / CX.indexOfStar(name)
+ *   CX.ZHI                            地支表 [{key,idx,name,el,yy,color}], 索引 0-11 即支序
  *   CX.GAN10 / CX.GAN_WX / CX.WX_COLOR
  *   CX.liuQin(宫五行, 干五行)          → '父母'|'子孙'|'官鬼'|'妻财'|'兄弟'
  *   CX.castByNumbers([n1,n2,n3,n4], mode) → 课（四格可传字符串，UI 直接喂 input.value）
@@ -42,19 +43,20 @@
  *   CX.numsFromCalendar(calendar)      → {ok,nums,err}   // 直接吃 chart.calendar，最稳
  *   CX.numsFromChart(公历{y,m,d,h,mi} | chart) → {ok,nums,err}
  *   CX.castFromChart(chart, mode)      → 课（内部即 castByNumbers(numsFromChart(..), mode)）
- *   CX.randomNums(mode)                → 六神 [1–6×3, 1–10]；九星 [1–9×3, 1–10]
+ *   CX.randomNums(mode)                → 六神 [1–6×3, 1–10]；地支 [1–12×3, 1–10]
  *   CX.RNG                              → 就是共享模块 web/js/rng.js 的对象本身（见下）
  *                                          （source/last/u32in/dbl/pick/shuffle 全在那儿）
  *
  * 课的形态（castByNumbers / castFromChart 同形）：
  *   { ok:true, mode:'six', domain:6, nums:[1,5,2,7], stem:'庚', stemIdx:7, ganEl:'金',
- *     three:[{idx,name,el,yy,color,qin,key} ×3], err:'', errCode:'' }
+ *     three:[{idx,name,label,el,yy,color,qin,key} ×3], err:'', errCode:'' }
  *   { ok:false, mode:'six', domain:6, nums:[…], stem:'', stemIdx:0, ganEl:'',
  *     three:[], err:'给人看的中文', errCode:'arity'|'field'|'mode'|'parts'|'calendar'|… }
- *   three[i].idx 是**该译法自己表里的号**（六神 1–6 / 九星 1–9），三格统一。
+ *   three[i].idx 是**该译法自己表里的号**（六神 1–6 / 地支 1–12），三格统一。
+ *   three[i].label 是显示名：六神＝name；地支＝支 + 五行（如 丑土）。
  *
- * 接线最小例子（t4 用，无需再判断别的）：
- *   var mode = S.settings.cxMode === 'star' ? 'star' : 'six';
+ * 接线最小例子（无需再判断别的）：
+ *   var mode = S.settings.cxMode === 'zhi' ? 'zhi' : 'six';
  *   var r = CX.castByNumbers([v1, v2, v3, v4], mode);
  *   if (!r.ok) { toast(r.err); return; }
  *   r.three[0].name / .qin / .color / .idx;   r.stem;
@@ -87,31 +89,24 @@
     { key: 'kongwang', idx: 6, name: '空亡', el: '土', yy: '阴', color: WX_COLOR['土'] }
   ];
 
-  /* 九星：**直接用 qimen.js 的 Q.STAR / Q.STAR_WX**（1 基），不另抄一份。
-     qimen.js 还没加载时才退回下面这份兜底表 —— 校验脚本会断言它俩逐字相同。 */
-  var STAR_KEY = ['peng', 'rui', 'chong', 'fu', 'qin', 'xin', 'zhu', 'ren', 'ying'];
-  var STAR_FALLBACK = ['', '天蓬', '天芮', '天冲', '天辅', '天禽', '天心', '天柱', '天任', '天英'];
-  var STAR_WX_FALLBACK = ['', '水', '土', '木', '木', '土', '金', '金', '土', '火'];
-
-  function qimenTables() {
-    var q = root.Qimen;
-    if (q && q.STAR && q.STAR_WX) return q;
-    if (typeof require !== 'undefined') {
-      try { return require('./qimen.js'); } catch (e) { /* 下面用兜底 */ }
-    }
-    return null;
-  }
-  var QT = qimenTables();
-  var STAR_NAMES = (QT && QT.STAR) || STAR_FALLBACK;
-  var STAR_WXS = (QT && QT.STAR_WX) || STAR_WX_FALLBACK;
-
-  var STAR = [];
-  for (var si = 1; si <= 9; si++) {
-    var sel = STAR_WXS[si];
-    STAR.push({ key: STAR_KEY[si - 1], idx: si, name: STAR_NAMES[si], el: sel,
-                /* 九星在本口径里不分阴阳（阳顺阴逆已被明确排除），不发明 */
-                yy: '', color: WX_COLOR[sel] });
-  }
+  /* 地支：顺序＝子丑寅卯辰巳午未申酉戌亥（用户 2027-01-02 定，接替原九星译法）。
+     五行与历法层 Lunar.ZHI / core.js 的 ZHI_WX **同序同值**（校验脚本对拍）；
+     label＝支 + 五行（两字，三宫格显示用）；name 仍是纯地支。
+     阴阳按十二支本义（子阳、丑阴…交替），不参与起课，只是一个展示字段。 */
+  var ZHI = [
+    { key: 'zi',   idx: 1,  name: '子', label: '子水', el: '水', yy: '阳', color: WX_COLOR['水'] },
+    { key: 'chou', idx: 2,  name: '丑', label: '丑土', el: '土', yy: '阴', color: WX_COLOR['土'] },
+    { key: 'yin',  idx: 3,  name: '寅', label: '寅木', el: '木', yy: '阳', color: WX_COLOR['木'] },
+    { key: 'mao',  idx: 4,  name: '卯', label: '卯木', el: '木', yy: '阴', color: WX_COLOR['木'] },
+    { key: 'chen', idx: 5,  name: '辰', label: '辰土', el: '土', yy: '阳', color: WX_COLOR['土'] },
+    { key: 'si',   idx: 6,  name: '巳', label: '巳火', el: '火', yy: '阴', color: WX_COLOR['火'] },
+    { key: 'wu',   idx: 7,  name: '午', label: '午火', el: '火', yy: '阳', color: WX_COLOR['火'] },
+    { key: 'wei',  idx: 8,  name: '未', label: '未土', el: '土', yy: '阴', color: WX_COLOR['土'] },
+    { key: 'shen', idx: 9,  name: '申', label: '申金', el: '金', yy: '阳', color: WX_COLOR['金'] },
+    { key: 'you',  idx: 10, name: '酉', label: '酉金', el: '金', yy: '阴', color: WX_COLOR['金'] },
+    { key: 'xu',   idx: 11, name: '戌', label: '戌土', el: '土', yy: '阳', color: WX_COLOR['土'] },
+    { key: 'hai',  idx: 12, name: '亥', label: '亥水', el: '水', yy: '阴', color: WX_COLOR['水'] }
+  ];
 
   var GAN10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
   var GAN_WX = { '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土',
@@ -121,10 +116,10 @@
 
   var LABELS = ['天宫', '地宫', '人宫', '天干'];
 
-  /* 两套译法的域：表 + 前三位归一的模数 */
+  /* 两套译法的域：表 + 前三位归一的模数（六神 6 / 地支 12） */
   var DOMAIN = {
-    six:  { table: SIX,  k: 6 },
-    star: { table: STAR, k: 9 }
+    six: { table: SIX, k: 6 },
+    zhi: { table: ZHI, k: 12 }
   };
 
   /* ------------------------------------------------------------ 小工具 */
@@ -132,13 +127,13 @@
 
   /* 归一：把任意非负整数落到 1..k。
      kd(0,6)=6 kd(6,6)=6 kd(7,6)=1     —— 六神域：0 按 6 论，6 是一个完整循环
-     kd(0,9)=9 kd(9,9)=9 kd(10,9)=1    —— 九星域：0 按 9 论（天英），9 是一个完整循环
+     kd(0,12)=12 kd(12,12)=12 kd(13,12)=1 —— 地支域：0 按 12 论（亥），12 是一个完整循环
      末位（天干）恒用 10 域：kd(0,10)=10=癸，kd(10,10)=10=癸，kd(11,10)=1=甲 */
   function kd(n, k) { return mod(n - 1, k) + 1; }
 
   /* 六亲：与 ui.js:1940 的 liuQin(**完全同构**：同样五条、同样分支顺序）。
-     第一个参数旧名 starEl（星五行），这里叫 el（宫五行：六神五行 / 星五行）——
-     只是改名，逻辑一个字没动；校验脚本对 6×10 + 9×10 = 150 组全枚举逐格对拍。 */
+     第一个参数旧名 starEl（星五行），这里叫 el（宫五行：六神五行 / 地支五行）——
+     只是改名，逻辑一个字没动；校验脚本对 6×10 + 12×10 = 180 组全枚举逐格对拍。 */
   function liuQin(el, ganEl) {
     if (el === ganEl) return '兄弟';
     if (WX_SHENG[el] === ganEl) return '父母';
@@ -150,7 +145,7 @@
 
   function normMode(mode) {
     if (mode === undefined || mode === null || mode === '') return DEFAULT_MODE;
-    return (mode === 'six' || mode === 'star') ? mode : '';
+    return (mode === 'six' || mode === 'zhi') ? mode : '';
   }
 
   function fail(err, code, mode) {
@@ -177,14 +172,14 @@
 
   /* ------------------------------------------------------------ 起课 */
   /* 四数 → 课。连根数起（口径表 §2.2，两套译法同一条式子）：
-       p0 = 0（表首：大安 / 天蓬）
+       p0 = 0（表首：大安 / 子）
        p1 = (p0 + kd(n1,k) − 1) mod k   → 天宫
        p2 = (p1 + kd(n2,k) − 1) mod k   → 地宫
        p3 = (p2 + kd(n3,k) − 1) mod k   → 人宫
      末位：天干 = GAN10[kd(n4,10) − 1]（两模式共用 10 域） */
   function castByNumbers(nums, mode) {
     var m = normMode(mode);
-    if (!m) return fail('mode 只能是 six（六神）或 star（九星）', 'mode', DEFAULT_MODE);
+    if (!m) return fail('mode 只能是 six（六神）或 zhi（地支）', 'mode', DEFAULT_MODE);
     var dm = DOMAIN[m];
 
     /* 收数组，也收「类数组」（长度 4 的对象，方便 UI 把四个 input 收成一包）；
@@ -210,7 +205,7 @@
     var ganEl = GAN_WX[stem] || '';
     var three = idx.map(function (i) {
       var s = dm.table[i];
-      return { key: s.key, idx: s.idx, name: s.name, el: s.el, yy: s.yy,
+      return { key: s.key, idx: s.idx, name: s.name, label: s.label || s.name, el: s.el, yy: s.yy,
                color: s.color, qin: liuQin(s.el, ganEl) };
     });
     return { ok: true, mode: m, domain: k, nums: n,
@@ -223,7 +218,7 @@
        1 天宫数 = 农历月号       2 地宫数 = 农历日号
        3 人宫数 = 时辰序（子=1）  4 天干数 = 时干序（甲=1 … 癸=10）
      闰月：lunar.month 本身就是"所闰之月号"，不需要分支（§5.4）。
-     四数是**译法无关**的中间量：同一组四数喂给 six / star 只是换表读。 */
+     四数是**译法无关**的中间量：同一组四数喂给 six / zhi 只是换表读。 */
   function numsFromParts(lunarMonth, lunarDay, hourZhiSeq, hourGanSeq) {
     var a = [lunarMonth, lunarDay, hourZhiSeq, hourGanSeq];
     var lim = [[1, 12, '农历月'], [1, 30, '农历日'], [1, 12, '时辰序'], [1, 10, '时干序']];
@@ -327,8 +322,8 @@
     last: function () { var R = rngMod(); return R ? R.last() : 'missing'; }
   };
 
-  /* 前三个：六神域 1–6、九星域 1–9（域内取，才可能抽到天心/天柱/天任/天英）；
-     末位两模式共用 1–10（含 10）。三宫**不抽 0**：0 等同域末（6 / 9），
+  /* 前三个：六神域 1–6、地支域 1–12（域内取，十二支都抽得到）；
+     末位两模式共用 1–10（含 10）。三宫**不抽 0**：0 等同域末（6 / 12），
      抽它只会让那一格的机率翻倍。四个数**各自独立抽**，允许重复（1111 / 6666 合法）。
      随机**不抽时刻**（时刻归「此刻」/时刻卡管）。 */
   function randomNums(mode) {
@@ -346,7 +341,7 @@
   /* ------------------------------------------------------------ 导出 */
   var API = {
     DEFAULT_MODE: DEFAULT_MODE,
-    SIX: SIX, STAR: STAR,
+    SIX: SIX, ZHI: ZHI,
     GAN10: GAN10, GAN_WX: GAN_WX, WX_COLOR: WX_COLOR,
     liuQin: liuQin,
     castByNumbers: castByNumbers,

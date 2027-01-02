@@ -7,9 +7,9 @@ const SRC = (process.env.XYQ_ROOT || process.cwd());
 const SIX = [
   ['大安', '木'], ['留连', '土'], ['速喜', '火'], ['赤口', '金'], ['小吉', '水'], ['空亡', '土']
 ];
-const STAR = [
-  ['天蓬', '水'], ['天芮', '土'], ['天冲', '木'], ['天辅', '木'], ['天禽', '土'],
-  ['天心', '金'], ['天柱', '金'], ['天任', '土'], ['天英', '火']
+const ZHI = [
+  ['子', '水'], ['丑', '土'], ['寅', '木'], ['卯', '木'], ['辰', '土'], ['巳', '火'],
+  ['午', '火'], ['未', '土'], ['申', '金'], ['酉', '金'], ['戌', '土'], ['亥', '水']
 ];
 const GAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const GWX = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
@@ -25,13 +25,13 @@ function qin(el, gel) {
 }
 function kd(n, k) { return ((n - 1) % k + k) % k + 1; }
 function refCast(a, mode) {
-  const table = mode === 'star' ? STAR : SIX, k = mode === 'star' ? 9 : 6;
+  const table = mode === 'zhi' ? ZHI : SIX, k = mode === 'zhi' ? 12 : 6;
   let p = 0; const idx = [];
   for (let i = 0; i < 3; i++) { p = (p + kd(a[i], k) - 1) % k; idx.push(p); }
   const stem = GAN[kd(a[3], 10) - 1], gel = GWX[stem];
   return {
     nums: a, stem,
-    names: idx.map(i => table[i][0]),
+    names: idx.map(i => table[i][0] + (mode === 'zhi' ? table[i][1] : '')),
     qins: idx.map(i => qin(table[i][1], gel))
   };
 }
@@ -43,8 +43,8 @@ function refCast(a, mode) {
   const tab = async (t) => { await page.click(`#segCxSrc button[data-src="${t}"]`); await page.waitForTimeout(200); };
   const closePop = async () => { await page.evaluate(() => document.getElementById('cxPopBack').click()); await page.waitForTimeout(120); };
   const setMode = async (m) => {
-    const cur = await page.evaluate(() => document.getElementById('cxStar').checked);
-    if ((m === 'star') !== cur) { await page.click('#cxMode'); await page.waitForTimeout(320); }
+    const cur = await page.evaluate(() => document.getElementById('cxZhi').checked);
+    if ((m === 'zhi') !== cur) { await page.click('#cxMode'); await page.waitForTimeout(320); }
   };
   const readPop = () => page.evaluate(() => {
     const cells = [...document.querySelectorAll('#cxPopGrid .xcell')];
@@ -128,24 +128,23 @@ function refCast(a, mode) {
   const e20 = await cast([1, 1, 1, 20], '20'); await closePop();
   eq(e20.names[3], '癸', '末位 20 应归一成癸');
 
-  /* ================= D. 九星：星序 1–9、天禽独立、不随盘面变 ================= */
-  console.log('\n== D. 九星（星序 / 天禽独立 / 不随盘面变） ==');
-  await setMode('star');
-  const starNames = ['天蓬', '天芮', '天冲', '天辅', '天禽', '天心', '天柱', '天任', '天英'];
-  const gotStars = [];
-  for (let i = 1; i <= 9; i++) {
-    const r = await cast([i, 1, 1, 1], 'star n1=' + i);
-    gotStars.push(r.names[0]);
+  /* ================= D. 地支：支序 1–12、连根、不随盘面变 ================= */
+  console.log('\n== D. 地支（支序 / 连根 / 不随盘面变） ==');
+  await setMode('zhi');
+  const zhiNames = ['子水', '丑土', '寅木', '卯木', '辰土', '巳火', '午火', '未土', '申金', '酉金', '戌土', '亥水'];
+  const gotZhis = [];
+  for (let i = 1; i <= 12; i++) {
+    const r = await cast([i, 1, 1, 1], 'zhi n1=' + i);
+    gotZhis.push(r.names[0]);
     await closePop();
   }
-  eq(gotStars.join(','), starNames.join(','), '九星 n1=1..9 天宫应严格依次 天蓬…天英');
+  eq(gotZhis.join(','), zhiNames.join(','), '地支 n1=1..12 天宫应严格依次 子…亥');
   {
-    const r = await cast([5, 1, 1, 1], '天禽'); await closePop();
-    eq(r.names.slice(0, 3).join('/'), '天禽/天禽/天禽', '第 5 格是独立「天禽」（不是禽芮）');
+    const r = await cast([5, 1, 1, 1], '辰'); await closePop();
+    eq(r.names.slice(0, 3).join('/'), '辰土/辰土/辰土', '连根：下一数从上一宫自数 1，三宫同落辰土');
   }
-  const starAll = await page.evaluate(() => [...document.querySelectorAll('#cxPopGrid .nm')].map(e => e.textContent).join(''));
   // 不随盘面变：改设置（盘式 / 八神飞法 / 局法 / 晚子时 / 真太阳时）后同一组四数结果必须一字不变
-  const base = await cast([1, 5, 2, 7], 'star 1527 基线');
+  const base = await cast([1, 5, 2, 7], 'zhi 1527 基线');
   const baseKey = [base.names.join('/'), base.lessonNums.join('')].join('|');
   await closePop();
   const toggles = [
@@ -174,9 +173,9 @@ function refCast(a, mode) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('booting'));
   await page.waitForTimeout(250);
   await enter(); await tab('nums');
-  const after = await cast([1, 5, 2, 7], 'star 1527 改设置后');
+  const after = await cast([1, 5, 2, 7], 'zhi 1527 改设置后');
   const afterKey = [after.names.join('/'), after.lessonNums.join('')].join('|');
-  eq(afterKey, baseKey, '九星不随盘面/设置变（同一四数结果必须一字不差）');
+  eq(afterKey, baseKey, '地支不随盘面/设置变（同一四数结果必须一字不差）');
   console.log('    基线：' + baseKey);
   await closePop();
   // 还原设置
@@ -188,8 +187,8 @@ function refCast(a, mode) {
   /* ================= E. 切换不变量（四数/天干不变 · 三宫换表 · 六亲重算） ================= */
   console.log('\n== E. 切译法不变量 ==');
   const PAIRS = [
-    { nums: [1, 5, 2, 7], six: '大安/小吉/空亡/庚/妻财/子孙/父母', star: '天蓬/天禽/天心/庚/子孙/父母/兄弟' },
-    { nums: [10, 5, 5, 9], six: '赤口/留连/空亡/壬/父母/官鬼/官鬼', star: '天蓬/天禽/天英/壬/兄弟/官鬼/妻财' }
+    { nums: [1, 5, 2, 7], six: '大安/小吉/空亡/庚/妻财/子孙/父母', zhi: '子水/辰土/巳火/庚/子孙/父母/官鬼' },
+    { nums: [10, 5, 5, 9], six: '赤口/留连/空亡/壬/父母/官鬼/官鬼', zhi: '酉金/丑土/巳火/壬/父母/官鬼/妻财' }
   ];
   for (const P of PAIRS) {
     await init({ theme: 'white', cxMode: 'six' });
@@ -199,44 +198,44 @@ function refCast(a, mode) {
     eq(sixKey, P.six, `${P.nums.join('/')} 六神对表`);
     await closePop();
     /* 返回 → 点勾选 → 再起课（用户唯一路径） */
-    await setMode('star');
-    const b = await cast(P.nums, 'star ' + P.nums.join(','));
-    const starKey = b.names.join('/');
-    eq(starKey, P.star, `${P.nums.join('/')} 九星对表`);
+    await setMode('zhi');
+    const b = await cast(P.nums, 'zhi ' + P.nums.join(','));
+    const zhiKey = b.names.join('/');
+    eq(zhiKey, P.zhi, `${P.nums.join('/')} 地支对表`);
     eq(b.lessonNums.join(','), a.lessonNums.join(','), `${P.nums.join('/')} 切译法后四数必须一字不变`);
     eq(b.lessonStem, a.lessonStem, `${P.nums.join('/')} 切译法后天干必须一字不变`);
-    eq(b.names.slice(0, 3).join('/'), refCast(P.nums, 'star').names.join('/'), '三宫名按新表换');
-    eq(b.names.slice(4, 7).join('/'), refCast(P.nums, 'star').qins.join('/'), '六亲用新表重算');
+    eq(b.names.slice(0, 3).join('/'), refCast(P.nums, 'zhi').names.join('/'), '三宫名按新表换');
+    eq(b.names.slice(4, 7).join('/'), refCast(P.nums, 'zhi').qins.join('/'), '六亲用新表重算');
     ok(b.names.slice(4, 7).join('/') !== a.names.slice(4, 7).join('/') || P.nums.join('') === '1158',
       '六亲应随译法变（不许沿用旧六亲）');
-    ok(b.sub.startsWith('九星 · '), '切到九星后副行口径名应为九星，实得「' + b.sub + '」');
+    ok(b.sub.startsWith('地支 · '), '切到地支后副行口径名应为地支，实得「' + b.sub + '」');
     await closePop();
   }
 
-  /* ================= F. 九星 0/越界 ================= */
-  console.log('\n== F. 九星 0 与越界 ==');
-  await init({ theme: 'white', cxMode: 'star' });
+  /* ================= F. 地支 0/越界 ================= */
+  console.log('\n== F. 地支 0 与越界 ==');
+  await init({ theme: 'white', cxMode: 'zhi' });
   await enter(); await tab('nums');
-  for (const nums of [[0, 0, 0, 0], [9, 9, 9, 10], [99, 1, 1, 1], [1, 1, 1, 0]]) {
-    const r = await cast(nums, 'star ' + nums.join(','));
-    const ref = refCast(nums, 'star');
+  for (const nums of [[0, 0, 0, 0], [12, 12, 12, 10], [99, 1, 1, 1], [1, 1, 1, 0]]) {
+    const r = await cast(nums, 'zhi ' + nums.join(','));
+    const ref = refCast(nums, 'zhi');
     eq(r.names.slice(0, 3).join('/') + '/' + r.names[3], ref.names.join('/') + '/' + ref.stem,
-      `九星 ${nums.join(',')} 对表（参照 ${ref.names.join('/')}/${ref.stem}）`);
+      `地支 ${nums.join(',')} 对表（参照 ${ref.names.join('/')}/${ref.stem}）`);
     await closePop();
   }
   {
-    const r = await cast([0, 0, 0, 0], 'star 0000'); await closePop();
-    eq(r.names.slice(0, 4).join('/'), '天英/天任/天柱/癸', '九星 0000 应是 1 天英·天任·天柱·癸（0 按 9 论）');
+    const r = await cast([0, 0, 0, 0], 'zhi 0000'); await closePop();
+    eq(r.names.slice(0, 4).join('/'), '亥水/戌土/酉金/癸', '地支 0000 应是 亥水·戌土·酉金·癸（0 按 12 论）');
   }
 
   /* ================= G. 全枚举抽样交叉（页面 vs 独立参照） ================= */
   console.log('\n== G. 随机抽样交叉对表（页面 vs 独立参照） ==');
-  for (const mode of ['six', 'star']) {
+  for (const mode of ['six', 'zhi']) {
     await init({ theme: 'white', cxMode: mode });
     await enter(); await tab('nums');
     let mismatch = 0, n = 0;
     for (let k = 0; k < 24; k++) {
-      const kk = mode === 'star' ? 9 : 6;
+      const kk = mode === 'zhi' ? 12 : 6;
       const nums = [1 + (k * 7) % kk, 1 + (k * 3) % kk, 1 + (k * 5) % kk, 1 + (k * 11) % 10];
       const r = await cast(nums, mode);
       n++;
@@ -286,7 +285,7 @@ function refCast(a, mode) {
   /* ================= I. 切换入口唯一性（含「藏起来但还在 DOM」） ================= */
   console.log('\n== I. 切换入口只剩起课页一处 ==');
   const uniq = await page.evaluate(() => {
-    const q = (r) => r ? r.querySelectorAll('input[type=checkbox], .cxmode, [role=checkbox], [data-mode="six"], [data-mode="star"]').length : -1;
+    const q = (r) => r ? r.querySelectorAll('input[type=checkbox], .cxmode, [role=checkbox], [data-mode="six"], [data-mode="zhi"]').length : -1;
     const containers = ['#view-home', '#view-chuanxing', '#view-set', '#view-chart', '#cxPop', '#xkMini', '#sheetWrap', '#sheet'];
     const out = {};
     containers.forEach(s => { out[s] = q(document.querySelector(s)); });
@@ -299,37 +298,37 @@ function refCast(a, mode) {
   for (const c of ['#view-home', '#view-set', '#view-chart', '#cxPop', '#xkMini', '#sheetWrap', '#sheet']) {
     eq(uniq[c], 0, `${c} 里不该有切换控件（含隐藏的）`);
   }
-  eq(uniq['#view-chuanxing'], 2, '#view-chuanxing 里应恰好一套（label .cxmode + input#cxStar）');
+  eq(uniq['#view-chuanxing'], 2, '#view-chuanxing 里应恰好一套（label .cxmode + input#cxZhi）');
   eq(uniq.cxmodeNodes.length, 1, '全仓只剩一枚 .cxmode');
   ok(uniq.cxmodeNodes[0] && uniq.cxmodeNodes[0].inView, '.cxmode 必须挂在 #view-chuanxing 内');
   ok(uniq.cxmodeNodes[0] && uniq.cxmodeNodes[0].h >= 40, '.cxmode 触控高应 ≥40（实得 ' + (uniq.cxmodeNodes[0] && uniq.cxmodeNodes[0].h) + '）');
 
   /* 无障碍 */
   const a11y = await page.evaluate(() => {
-    const cb = document.getElementById('cxStar'), lab = document.getElementById('cxMode');
+    const cb = document.getElementById('cxZhi'), lab = document.getElementById('cxMode');
     return {
       tag: cb.tagName, type: cb.type, aria: cb.getAttribute('aria-label'),
       labelFor: lab.getAttribute('for'), id: cb.id,
       checked: cb.checked, ariaChecked: cb.getAttribute('aria-checked'),
       tabbable: cb.tabIndex >= 0, disabled: cb.disabled,
-      t6: document.querySelector('.cxmode .t6').textContent, t9: document.querySelector('.cxmode .t9').textContent
+      t: document.querySelector('.cxmode .t12').textContent
     };
   });
   console.log('    无障碍：', JSON.stringify(a11y));
   eq(a11y.type, 'checkbox', '应是真 checkbox');
-  eq(a11y.labelFor, 'cxStar', 'label for 应指对');
+  eq(a11y.labelFor, 'cxZhi', 'label for 应指对');
   ok(!!a11y.aria && a11y.aria.length > 0, '应有 aria-label');
   ok(a11y.tabbable, '应可键盘聚焦');
-  eq(a11y.t6 + a11y.t9, '六神九星', '两个态字都在');
+  eq(a11y.t, '地支', '口径字应是地支');
 
-  /* 点 label 两个字也能切 */
-  await page.click('.cxmode .t6');
+  /* 点 label 上的字也能切 */
+  await page.click('.cxmode .t12');
   await page.waitForTimeout(300);
-  const afterLabel = await page.evaluate(() => document.getElementById('cxStar').checked);
-  eq(afterLabel, true, '点 label 左侧「六神」两个字也应切到九星');
-  await page.click('.cxmode .t9');
+  const afterLabel = await page.evaluate(() => document.getElementById('cxZhi').checked);
+  eq(afterLabel, true, '点 label 里的「地支」两个字也应切到地支');
+  await page.click('.cxmode .t12');
   await page.waitForTimeout(300);
-  eq(await page.evaluate(() => document.getElementById('cxStar').checked), false, '再点「九星」切回六神');
+  eq(await page.evaluate(() => document.getElementById('cxZhi').checked), false, '再点「地支」切回六神');
 
   /* ================= J. 读法弹层与原文逐节比对 ================= */
   console.log('\n== J. 读法（七节 / 无掌诀 / 小六壬全改称 / 无漏句） ==');

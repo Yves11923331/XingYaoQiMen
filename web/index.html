@@ -440,14 +440,14 @@ html.booting { background: var(--bg, #fff); }
     </section>
 
     <!-- ==================== 串星（起课） ====================
-         ★ 2026-11-13 重做（小六壬·加干 / 加星 双译法）：
+         ★ 2026-11-13 重做（小六壬·加干 / 加支 双译法）：
          骨架照起盘页：logo → 时刻卡（点卡弹选择器）→ 分段「时间 / 报数」→ 面板 → 起课。
          · 时间在前且默认：四数由这一刻直译（农历月 / 农历日 / 时辰序 / 时干序），**只读**；
            想改数必须切到「报数」档，切档不静默带数过去（见 ui.js 的 setCxSrc）。
-         · 六神 / 九星 不占分段位：那是分段行右首的一枚**小勾选** ——
-           `#cxMode`（label）+ `#cxStar`（真 checkbox，视觉 18px、触控 81×40）：
-           `六神 ☐ 九星`，不勾＝六神、勾上＝九星；设置页里一个控件都不加。
-         · 起课后仍留在这一页，课页由 #cxPop 弹层展示（2026-10-21 用户定版）。
+         · 六神 / 地支 不占分段位：那是分段行右首的一枚**小勾选** ——
+           `#cxMode`（label）+ `#cxZhi`（真 checkbox，视觉 18px、触控 81×40）：
+           `六神 ☐ 地支`，不勾＝六神、勾上＝地支；设置页里一个控件都不加。
+        · 起课后仍留在这一页，课页由 #cxPop 弹层展示（2026-10-21 用户定版）。
          同一套 .xcell 样式除弹层之外还给「盘面同显」的 #xkMini 用，别删。 -->
     <section class="view" id="view-chuanxing">
       <div class="home">
@@ -464,16 +464,16 @@ html.booting { background: var(--bg, #fff); }
         </div>
 
         <!-- 三档：时间 / 数字 / 随机（顺序与默认都是用户 2026-11-13 定的）。 -->
-        <!-- 2026-11-13 末轮（用户）：九星勾选**做成横栏的一部分**（塞进分段容器右端，仍可勾选）；
+        <!-- 2026-11-13 末轮（用户）：口径勾选**做成横栏的一部分**（塞进分段容器右端，仍可勾选）；
              ⓘ 挂到横栏**右下角**。原先时间档 / 随机档各有一枚 ⓘ，属重复，已删。 -->
         <div class="cxbar">
           <div class="seg modes three" id="segCxSrc">
             <button data-src="time" class="on">时间</button>
             <button data-src="nums">数字</button>
             <button data-src="rand">随机</button>
-            <label class="cxmode" id="cxMode" for="cxStar">
-              <input type="checkbox" id="cxStar" aria-label="九星口径（勾选＝九星，不勾＝六神）">
-              <span class="t t9">九星</span>
+            <label class="cxmode" id="cxMode" for="cxZhi">
+              <input type="checkbox" id="cxZhi" aria-label="地支口径（勾选＝地支，不勾＝六神）">
+              <span class="t t12">地支</span>
             </label>
           </div>
         </div>
@@ -527,10 +527,10 @@ html.booting { background: var(--bg, #fff); }
 
       <!-- 串星课弹层（2026-10-21 用户定版）：底部三按钮 返回 / 截图 / 重排。
            （方案 C 的「左上 ← + 右上 ⌸」样张试过，用户最后选了三按钮这版）
-           ★ 2026-11-13 用户定：**六神 / 九星 的切换只放在起课页**（#cxMode / #cxStar 那一处）。
+           ★ 2026-11-13 用户定：**六神 / 地支 的切换只放在起课页**（#cxMode / #cxZhi 那一处）。
              课页抬头左角**留空**（这儿曾经挂过第二枚入口，已整套删除，别再加回来）；
              右角的「读法」i 不挪位，左右不再对称也没关系 —— 不新增任何控件。
-             想换译法：返回起课页 → 勾选「九星」 → 再起课（recast 会按新译法重算）。 -->
+             想换译法：返回起课页 → 勾选「地支」 → 再起课（recast 会按新译法重算）。 -->
       <div class="cxpop-mask" id="cxPopMask"></div>
       <div class="cxpop" id="cxPop" role="dialog" aria-modal="true" aria-label="串星课" tabindex="-1">
         <div class="cxpop-head">
@@ -809,8 +809,8 @@ html.booting { background: var(--bg, #fff); }
      顺序反了会走惰性壳，一调 randomNums 就抛「rng.js 没加载」）。
      2026-11-13 由规则组抽出：起盘页的随机时刻/随机一局与串星课的随机四数共用同一份熵。 -->
 <script src="js/rng.js"></script>
-<!-- 串星课引擎（六神 / 九星 双译法）与读法：必须排在 ui.js 之前，
-     且 cx.js 要吃 qimen.js 的 Q.STAR 与 lunar.js 的 Lunar.cast。 -->
+<!-- 串星课引擎（六神 / 地支 双译法）与读法：必须排在 ui.js 之前，
+     且 cx.js 要吃 lunar.js 的 Lunar.cast（四数换算）。 -->
 <script src="js/cx.js"></script>
 <script src="js/cxhelp.js"></script>
 <script src="js/bazi.js"></script>

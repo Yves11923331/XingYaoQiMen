@@ -192,11 +192,11 @@
     $('cxPopAgain').addEventListener('click', recastLesson);
     /* 「读法」：入口在课页弹窗标题右侧（2026-11-02 排查项 8） */
     $('cxPopHelp').addEventListener('click', openXkHelp);
-    /* 口径勾选（六神 ☐ 九星）：**只有起课页这一处**。
+    /* 口径勾选（六神 ☐ 地支）：**只有起课页这一处**。
        换的是三宫的名字与随之重算的六亲；四数与天干一个不动。
        ⚠ 它不在设置页出现、也不进分段；课页 / 同显 / 导出图里都不许有 —— 用户 2026-11-13 的硬约束。 */
-    $('cxStar').addEventListener('change', function () {
-      setCxMode(this.checked ? 'star' : 'six');
+    $('cxZhi').addEventListener('change', function () {
+      setCxMode(this.checked ? 'zhi' : 'six');
     });
     /* 档位：时间 / 数字 / 随机（时间在前且默认） */
     $('segCxSrc').addEventListener('click', function (e) {

@@ -17,8 +17,8 @@ export PW=/root/.dsh/profiles/web/node_modules   # 2026-11 实测；变了就 fi
 | 脚本 | 管什么 | 当前基线 |
 |---|---|---|
 | `_check_css.js` | 代码里用到的类名 CSS 全有定义；「关于」版本走 `XYQ_VER`、没有写死旧版本 | 全过 |
-| `_check_chuanxing.js` | 串星页面层：三档 / 九星 / 读法入口 / 中宫同显 / 导出（真 index.html 里点） | 376 过 / 0 败 |
-| `_check_cx_engine.js` | 串星引擎：四数→课、六亲、两套译法、不随盘面变、随机分布 | 253 过 / 0 败（1 条预期跳过） |
+| `_check_chuanxing.js` | 串星页面层：三档 / 六神·地支 / 读法入口 / 中宫同显 / 导出（真 index.html 里点） | 380 过 / 0 败 |
+| `_check_cx_engine.js` | 串星引擎：四数→课、六亲、六神·地支两套译法、不随盘面变、随机分布 | 260 过 / 0 败（1 条预期跳过） |
 | `_check_cxhelp.js` | 读法七节正文与底本逐字 | 全过 |
 | `_check_license.js` | 「关于 → 开源声明」只留字体一条 + 许可全文随包 | 57 过 / 0 败 |
 | `_check_truesolar.js` | 真太阳时 / 统一时间 | 14 过 / 0 败 |

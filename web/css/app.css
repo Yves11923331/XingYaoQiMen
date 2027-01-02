@@ -659,7 +659,7 @@ input[type="range"]::-webkit-slider-thumb {
 /* 三档比分段四档还窄，字号与内边距同步收一档 */
 .seg.modes.three button { font-size: 12.5px; padding: 7px 2px; }
 
-/* 九星勾选**是横栏的一部分**：塞在 .seg 容器右端，与三档之间一条发丝线。
+/* 口径勾选**是横栏的一部分**：塞在 .seg 容器右端，与三档之间一条发丝线。
    ★ 用户：第四格不必与前三格等大、**可以小一点** —— 前三格 flex:1 均分，
      这一格 flex:0 0 auto 只占自身宽度，字号再收一档；高度 align-self:stretch
      跟随横栏，横栏总高不变（与起盘页分段对齐仍 ≤2px）。 */
@@ -704,8 +704,8 @@ input[type="range"]::-webkit-slider-thumb {
   font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3);
   transition: color .18s ease;
 }
-/* 只剩「九星」两个字：勾上时点亮，不勾时是次级灰。 */
-.cxmode.star .t9 { color: var(--accent); }
+/* 只剩「地支」两个字：勾上时点亮，不勾时是次级灰。 */
+.cxmode.zhi .t12 { color: var(--accent); }
 .cxmode input[type=checkbox] {
   -webkit-appearance: none; appearance: none;
   width: 18px; height: 18px; margin: 0; flex: 0 0 auto;

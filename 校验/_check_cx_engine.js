@@ -6,16 +6,16 @@
  *
  * 查什么：
  *   A 六神表：顺序 / 五行 / 颜色（与 ui.js 的 WX_COLOR 同值）
- *   B 九星表：**必须逐字等于 qimen.js 的 Q.STAR / Q.STAR_WX**，天禽独立第 5 格，不许有「禽芮」
+ *   B 地支表：顺序 子丑寅卯辰巳午未申酉戌亥，五行与 core.js 的 ZHI_WX 同值，idx 1..12
  *   C 五个原文例子逐格对表（1527 / 1158 / 1724 / 9444 / 命造）
  *   D 连根数起的判据（1527 人宫、9444 地宫人宫 —— 写成"绝对起宫"这里立刻红）
- *   E 0 与越界（六神域 0→6、九星域 0→9、末位 0→10；越界自然循环）
+ *   E 0 与越界（六神域 0→6、地支域 0→12、末位 0→10；越界自然循环）
  *   F 非法输入口径（空 / 非数字 / 负数 / ≥3 位 / 非数组 / 非法 mode）
- *   G 六亲：150 组（6×10 + 9×10）全枚举 + 400 组随机四数，与**独立参考表**零差异；
+ *   G 六亲：180 组（6×10 + 12×10）全枚举 + 400 组随机四数，与**独立参考表**零差异；
  *     ui.js 的 liuQin 交叉对表**已退役**（t4 把那套代码删了）——
  *     现在先断言 ui.js 里确实已无 liuQin / GAN_WX / starName，再记「预期跳过」，
  *     六亲基准由口径表 §4.3 的 5×10 全表承担（就是 G1 的 REL）
- *   H 两套译法互不影响；九星**纯数字→星序**，不随局、不随时刻、不随盘面变
+ *   H 两套译法互不影响；地支**纯数字→支序**，不随局、不随时刻、不随盘面变
  *   I 四数换算（此刻 / 盘面那一刻 / 闰月 / 非时家盘）
  *   J 随机四数范围
  *   K 源码级不变量（无 DOM 依赖、无「禽芮」）
@@ -220,18 +220,28 @@ if (WXC.make) {
   ok(false, 'A6 抽不到 ui.js 的 wxColor()：' + WXC.why);
 }
 
-/* ================================================================ B 九星表 */
-section('B 九星表');
-eq(CX.STAR.map(s => s.name).join(' '), Q.STAR.slice(1).join(' '), 'B1 九星名＝Q.STAR[1..9]（天蓬…天英）');
-eq(CX.STAR.map(s => s.el).join(''), Q.STAR_WX.slice(1).join(''), 'B2 九星五行＝Q.STAR_WX[1..9]');
-eq(CX.STAR.map(s => s.idx).join(''), '123456789', 'B3 九星 idx = 1..9');
-eq(CX.STAR[4].name, '天禽', 'B4 天禽是**独立第 5 格**（转盘禽芮合写不许渗进来）');
-ok(CX.STAR.every(s => s.name.indexOf('禽芮') < 0), 'B5 九星表里没有「禽芮」');
-/* B6（2026-11-13 改判）：九星表 color 仍由 WX_COLOR 派生（兜底），
-   真正上屏的颜色在下面 L 段按主题 token 验。 */
-eq(CX.STAR.map(s => s.color).join(''), CX.STAR.map(s => CX.WX_COLOR[s.el]).join(''),
-   'B6 九星表 color 仍由 WX_COLOR 派生（兜底常量，不再等于渲染色）');
-eq(CX.STAR.map(s => s.name).join(''), '天蓬天芮天冲天辅天禽天心天柱天任天英', 'B7 九星全名串');
+/* ================================================================ B 地支表 */
+section('B 地支表');
+eq(CX.ZHI.map(s => s.name).join(''), '子丑寅卯辰巳午未申酉戌亥', 'B1 地支顺序（子丑寅卯辰巳午未申酉戌亥）');
+eq(CX.ZHI.map(s => s.el).join(''), '水土木木土火火土金金土水', 'B2 地支五行（子水…亥水）');
+eq(CX.ZHI.map(s => s.idx).join(' '), '1 2 3 4 5 6 7 8 9 10 11 12', 'B3 地支 idx = 1..12');
+eq(CX.ZHI.map(s => s.yy).join(''), '阳阴阳阴阳阴阳阴阳阴阳阴', 'B4 地支阴阳交替（展示字段）');
+eq(CX.ZHI.map(s => s.color).join(''), CX.ZHI.map(s => CX.WX_COLOR[s.el]).join(''),
+   'B5 地支表 color 由 WX_COLOR 派生（兜底常量，真正上屏按主题 token）');
+eq(CX.ZHI.map(s => s.name).join(''), Lunar.ZHI.join(''), 'B6 地支名与历法层 Lunar.ZHI 同序');
+eq(CX.ZHI.map(s => s.label).join(''), '子水丑土寅木卯木辰土巳火午火未土申金酉金戌土亥水',
+   'B6b 地支显示名 label＝支＋五行两字（用户：丑土丑土丑土，两字更美观）');
+{
+  const coreSrc = fs.readFileSync(path.join(JS, 'core.js'), 'utf8');
+  const m = /var ZHI_WX = \[([^\]]+)\]/.exec(coreSrc);
+  const coreWx = m ? (m[1].match(/'([^']+)'/g) || []).map(s => s.slice(1, -1)).join('') : '';
+  eq(CX.ZHI.map(s => s.el).join(''), coreWx, 'B7 地支五行与 core.js 的 ZHI_WX 同值同序');
+  eq(coreWx.length, 12, 'B7b core.js 的 ZHI_WX 有 12 项（对拍前提）');
+}
+eq(CX.castByNumbers([2, 1, 1, 1], 'zhi').three.map(t => t.label).join('/'), '丑土/丑土/丑土',
+   'B8 课里的显示名 label＝支＋五行（2→子→丑 显示「丑土」）');
+eq(CX.castByNumbers([1, 5, 2, 7]).three.map(t => t.label).join('/'), '大安/小吉/空亡',
+   'B9 六神的 label 仍等于 name（不追加五行字）');
 
 /* ================================================================ C 五例 */
 section('C 五个原文例子（逐格）');
@@ -277,9 +287,9 @@ section('D 连根数起的判据（防"绝对起宫"回归）');
   eq(CX.castByNumbers([1, 5, 2, 7]).three[2].name, '空亡', 'D1 1527 人宫＝空亡（绝对起宫会错成留连）');
   eq(CX.castByNumbers([9, 4, 4, 4]).three[1].name, '空亡', 'D2 9444 地宫＝空亡（绝对起宫会错成赤口）');
   eq(CX.castByNumbers([9, 4, 4, 4]).three[2].name, '速喜', 'D3 9444 人宫＝速喜（绝对起宫会错成赤口）');
-  /* 九星域同一判据：1527 地宫/人宫在"绝对起宫"下会是 天禽来? 直接钉住结果 */
-  eq(CX.castByNumbers([1, 5, 2, 7], 'star').three.map(t => t.name).join(' '), '天蓬 天禽 天心',
-     'D4 九星域 1527 也吃连根（天蓬→天禽→天心）');
+  /* 地支域同一判据：1527 人宫在"绝对起宫"下会是丑，连根应为巳 */
+  eq(CX.castByNumbers([1, 5, 2, 7], 'zhi').three.map(t => t.name).join(' '), '子 辰 巳',
+     'D4 地支域 1527 也吃连根（子→辰→巳；绝对起宫人宫会错成丑）');
 }
 
 /* ================================================================ E 0 与越界 */
@@ -290,18 +300,19 @@ eq(CX.castByNumbers([0, 0, 0, 0]).stem, '癸', 'E1 六神 0000 天干＝癸');
 function lesson(r) { return JSON.stringify({ mode: r.mode, stem: r.stem, three: r.three }); }
 eq(lesson(CX.castByNumbers([0, 0, 0, 0])), lesson(CX.castByNumbers([6, 6, 6, 10])),
    'E2 六神 (0,0,0,0) ≡ (6,6,6,10)（三宫与天干全同，仅回显的 nums 不同）');
-eq(cells(CX.castByNumbers([0, 0, 0, 0], 'star')), '天英火 天任土 天柱金', 'E3 九星 0000 → 天英·天任·天柱（0 按 9 论）');
-eq(lesson(CX.castByNumbers([0, 0, 0, 0], 'star')), lesson(CX.castByNumbers([9, 9, 9, 10], 'star')),
-   'E4 九星 (0,0,0,0) ≡ (9,9,9,10)');
+eq(cells(CX.castByNumbers([0, 0, 0, 0], 'zhi')), '亥水 戌土 酉金', 'E3 地支 0000 → 亥·戌·酉（0 按 12 论）');
+eq(lesson(CX.castByNumbers([0, 0, 0, 0], 'zhi')), lesson(CX.castByNumbers([12, 12, 12, 10], 'zhi')),
+   'E4 地支 (0,0,0,0) ≡ (12,12,12,10)');
 eq(CX.castByNumbers([66, 99, 7, 8]).three.map(t => t.name).join(' '), '空亡 留连 留连',
    'E5 两位越界值自然循环：66→6 空亡；99→3 自空亡起数 3 步＝留连；7→1 自留连起 1＝留连');
 eq(CX.castByNumbers([6, 1, 1, 1]).three[0].name, '空亡', 'E5b 前三位 6 ＝ 空亡');
 eq(CX.castByNumbers([12, 1, 1, 1]).three[0].name, '空亡', 'E5c 12 与 6 同解');
 eq(CX.castByNumbers([1, 1, 1, 11]).stem, '甲', 'E5d 末位 11 → 甲');
 eq(CX.castByNumbers([1, 1, 1, 20]).stem, '癸', 'E5e 末位 20 → 癸');
-eq(CX.castByNumbers([18, 1, 1, 1], 'star').three[0].name, '天英', 'E6 九星 18 → 9 天英');
-eq(CX.castByNumbers([10, 1, 1, 1], 'star').three[0].name, '天蓬', 'E6b 九星 10 → 1 天蓬');
-eq(CX.castByNumbers([19, 1, 1, 1], 'star').three[0].name, '天蓬', 'E6c 九星 19 → 1');
+eq(CX.castByNumbers([18, 1, 1, 1], 'zhi').three[0].name, '巳', 'E6 地支 18 → 6 巳');
+eq(CX.castByNumbers([10, 1, 1, 1], 'zhi').three[0].name, '酉', 'E6b 地支 10 → 10 酉');
+eq(CX.castByNumbers([19, 1, 1, 1], 'zhi').three[0].name, '午', 'E6c 地支 19 → 7 午');
+eq(CX.castByNumbers([13, 1, 1, 1], 'zhi').three[0].name, '子', 'E6d 地支 13 → 1 子');
 
 /* ================================================================ F 非法输入 */
 section('F 非法输入口径');
@@ -318,7 +329,7 @@ const BAD = [
   ['1527', '传成整串而不是四格'],
   [undefined, 'undefined']
 ];
-for (const mode of ['six', 'star']) {
+for (const mode of ['six', 'zhi']) {
   for (const [nums, why] of BAD) {
     const r = CX.castByNumbers(nums, mode);
     ok(r.ok === false && !!r.err && r.three.length === 0 && r.stem === '',
@@ -331,27 +342,28 @@ for (const mode of ['six', 'star']) {
 ok(CX.castByNumbers({ 0: '1', 1: '5', 2: '2', 3: '7', length: 4 }).ok === true,
    'F 类数组（长度 4、非字符串）照收，方便 UI 直接打包四个 input');
 ok(CX.castByNumbers([1, 2, 3, 4], 'tian').ok === false, 'F 非法 mode 要拦');
+ok(CX.castByNumbers([1, 2, 3, 4], 'star').ok === false, 'F 旧九星 mode（star）已退役，应拦');
 eq(CX.castByNumbers([1, 2, 3, 4], '').mode, 'six', 'F 空 mode 视为缺省 six');
 eq(CX.castByNumbers([1, 2, 3, 4], null).mode, 'six', 'F null mode 视为缺省 six');
 eq(CX.castByNumbers([1, 2, 3, 4]).mode, 'six', 'F 不传 mode 时缺省 six');
 
 /* ================================================================ G 六亲对表 */
-section('G 六亲：独立参考表（150 组全枚举 + 400 组随机）· ui.js 交叉已退役');
+section('G 六亲：独立参考表（180 组全枚举 + 400 组随机）· ui.js 交叉已退役');
 let gDiff = 0;
 for (const t of CX.SIX) for (const g of CX.GAN10) {
   if (CX.liuQin(t.el, GAN_WX[g]) !== REL[t.el][GAN_WX[g]]) gDiff++;
 }
-for (const t of CX.STAR) for (const g of CX.GAN10) {
+for (const t of CX.ZHI) for (const g of CX.GAN10) {
   if (CX.liuQin(t.el, GAN_WX[g]) !== REL[t.el][GAN_WX[g]]) gDiff++;
 }
-eq(gDiff, 0, 'G1 150 组（6×10 六神 + 9×10 九星）与独立参考表零差异');
+eq(gDiff, 0, 'G1 180 组（6×10 六神 + 12×10 地支）与独立参考表零差异');
 
 if (UI.liuQin) {
   let uDiff = 0, n = 0;
   for (const t of CX.SIX) for (const g of CX.GAN10) {
     n++; if (CX.liuQin(t.el, GAN_WX[g]) !== UI.liuQin(t.el, GAN_WX[g])) uDiff++;
   }
-  for (const t of CX.STAR) for (const g of CX.GAN10) {
+  for (const t of CX.ZHI) for (const g of CX.GAN10) {
     n++; if (CX.liuQin(t.el, GAN_WX[g]) !== UI.liuQin(t.el, GAN_WX[g])) uDiff++;
   }
   eq(uDiff, 0, `G2 与 ui.js 的 liuQin 交叉对表（${n} 组）零差异`);
@@ -381,8 +393,8 @@ if (UI.liuQin) {
 /* 400 组随机四数，两模式各 200：逐格 qin 与参考表比 */
 let rDiff = 0, rCells = 0;
 for (let i = 0; i < 400; i++) {
-  const mode = i % 2 ? 'star' : 'six';
-  const k = mode === 'six' ? 6 : 9;
+  const mode = i % 2 ? 'zhi' : 'six';
+  const k = mode === 'six' ? 6 : 12;
   const nums = [1 + Math.floor(Math.random() * k), 1 + Math.floor(Math.random() * k),
                 1 + Math.floor(Math.random() * k), 1 + Math.floor(Math.random() * 10)];
   const r = CX.castByNumbers(nums, mode);
@@ -396,37 +408,37 @@ for (let i = 0; i < 400; i++) {
 eq(rDiff, 0, `G3 400 组随机四数（每模式 200）逐格零差异，共比 ${rCells} 格`);
 
 /* 全域枚举：六亲永远不许为空 */
-let emptyQin = 0, tri6 = new Set(), tri9 = new Set();
+let emptyQin = 0, tri6 = new Set(), triZ = new Set();
 for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) for (let d = 1; d <= 10; d++) {
   const r = CX.castByNumbers([a, b, c, d]);
   tri6.add(r.three.map(t => t.name).join());
   for (const t of r.three) if (!t.qin) emptyQin++;
 }
-for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) for (let c = 1; c <= 9; c++) for (let d = 1; d <= 10; d++) {
-  const r = CX.castByNumbers([a, b, c, d], 'star');
-  tri9.add(r.three.map(t => t.name).join());
+for (let a = 1; a <= 12; a++) for (let b = 1; b <= 12; b++) for (let c = 1; c <= 12; c++) for (let d = 1; d <= 10; d++) {
+  const r = CX.castByNumbers([a, b, c, d], 'zhi');
+  triZ.add(r.three.map(t => t.name).join());
   for (const t of r.three) if (!t.qin) emptyQin++;
 }
-eq(emptyQin, 0, 'G4 2160（六神）+ 7290（九星）组四数全枚举，六亲无空值');
+eq(emptyQin, 0, 'G4 2160（六神）+ 17280（地支）组四数全枚举，六亲无空值');
 eq(tri6.size, 216, 'G5 六神三宫组合 216/216 全覆盖');
-eq(tri9.size, 729, 'G6 九星三宫组合 729/729 全覆盖');
+eq(triZ.size, 1728, 'G6 地支三宫组合 1728/1728 全覆盖');
 
 /* ================================================================ H 两模式独立 */
-section('H 两套译法互不影响 / 九星不随盘面变');
+section('H 两套译法互不影响 / 地支不随盘面变');
 {
   const base6 = JSON.stringify(CX.castByNumbers([1, 5, 2, 7]));
-  const base8 = JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'star'));
-  CX.castByNumbers([9, 9, 9, 9], 'star');
+  const baseZ = JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'zhi'));
+  CX.castByNumbers([9, 9, 9, 9], 'zhi');
   CX.castByNumbers([3, 3, 3, 3]);
-  CX.randomNums('star');
+  CX.randomNums('zhi');
   eq(JSON.stringify(CX.castByNumbers([1, 5, 2, 7])), base6, 'H1 交替调用后六神结果不变');
-  eq(JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'star')), base8, 'H1 交替调用后九星结果不变');
+  eq(JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'zhi')), baseZ, 'H1 交替调用后地支结果不变');
 }
 {
-  /* 纯数字→星序：n1=1..9 时天宫必须依次是 天蓬…天英（不许有阳顺阴逆那种换序） */
+  /* 纯数字→支序：n1=1..12 时天宫必须依次是 子…亥（不许有阳顺阴逆那种换序） */
   const seq = [];
-  for (let n = 1; n <= 9; n++) seq.push(CX.castByNumbers([n, 1, 1, 1], 'star').three[0].name);
-  eq(seq.join(' '), CX.STAR.map(s => s.name).join(' '), 'H2 n1=1..9 → 天宫依次 天蓬…天英（纯星序）');
+  for (let n = 1; n <= 12; n++) seq.push(CX.castByNumbers([n, 1, 1, 1], 'zhi').three[0].name);
+  eq(seq.join(''), CX.ZHI.map(s => s.name).join(''), 'H2 n1=1..12 → 天宫依次 子…亥（纯支序）');
   const seq2 = [];
   for (let n = 1; n <= 6; n++) seq2.push(CX.castByNumbers([n, 1, 1, 1], 'six').three[0].name);
   eq(seq2.join(' '), CX.SIX.map(s => s.name).join(' '), 'H2b n1=1..6 → 天宫依次 大安…空亡');
@@ -443,24 +455,24 @@ section('H 两套译法互不影响 / 九星不随盘面变');
     Q.castManual(1, 3, 5, 6, {}),
     Yin.cast(2026, 11, 13, 8, 12, {})
   ];
-  const base = JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'star'));
+  const base = JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'zhi'));
   let same = true;
-  for (const c of charts) same = same && JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'star')) === base;
-  ok(same, 'H3 九星结果与盘面无关（8 张不同盘轮着 cast 后仍逐字相同）');
+  for (const c of charts) same = same && JSON.stringify(CX.castByNumbers([1, 5, 2, 7], 'zhi')) === base;
+  ok(same, 'H3 地支结果与盘面无关（8 张不同盘轮着 cast 后仍逐字相同）');
   /* 有农历月日的盘（时家×3、阴盘）→ castFromChart 必须出同一张课；
      没有的（年/月/日家、手动局）→ 必须明确拒绝，绝不硬凑一张半课。 */
   const usable = charts.slice(0, 3).concat([charts[7]]);
   const unusable = charts.slice(3, 7);
   let uOk = 0, xOk = 0;
-  for (const c of usable) if (CX.castFromChart(c, 'star').ok) uOk++;
+  for (const c of usable) if (CX.castFromChart(c, 'zhi').ok) uOk++;
   for (const c of unusable) {
-    const r = CX.castFromChart(c, 'star');
+    const r = CX.castFromChart(c, 'zhi');
     if (!r.ok && r.err && r.three.length === 0) xOk++;
   }
   eq(uOk, usable.length, 'H3b 时家/阴盘：castFromChart 出课');
   eq(xOk, unusable.length, 'H3c 年/月/日家与手动局：castFromChart 明确拒绝（不硬凑半课）');
-  const r = CX.castByNumbers([1, 5, 2, 7], 'star');
-  ok(!('ju' in r) && !('layer' in r) && !('calendar' in r), 'H3b 九星课的返回里不含任何局/层/历法字段');
+  const r = CX.castByNumbers([1, 5, 2, 7], 'zhi');
+  ok(!('ju' in r) && !('layer' in r) && !('calendar' in r), 'H3d 地支课的返回里不含任何局/层/历法字段');
 }
 
 /* ================================================================ I 四数换算 */
@@ -475,8 +487,8 @@ eq(CX.numsFromChart({ y: 2025, m: 7, d: 25, h: 10, mi: 0 }).nums[0], 6,
   eq(CX.numsFromCalendar(c.calendar).nums, CX.numsFromChart({ y: 2026, m: 11, d: 13, h: 8, mi: 12 }).nums,
      'I4 时家：读 chart.calendar 与按公历现算，两条路同解');
   eq(CX.numsFromChart(c).nums, [10, 5, 5, 9], 'I4b numsFromChart 直接吃 chart 也行');
-  const r = CX.castFromChart(c, 'star');
-  eq(r.three.map(t => t.name).join(' '), CX.castByNumbers([10, 5, 5, 9], 'star').three.map(t => t.name).join(' '),
+  const r = CX.castFromChart(c, 'zhi');
+  eq(r.three.map(t => t.name).join(' '), CX.castByNumbers([10, 5, 5, 9], 'zhi').three.map(t => t.name).join(' '),
      'I4c castFromChart 端到端');
 }
 ok(CX.numsFromChart(Q.castNian(2026, {})).ok === false, 'I5 年家：没有农历月日与时干支 → 拦');
@@ -518,15 +530,15 @@ eq(CX.RNG.source(), 'crypto', 'J1 当前环境熵源＝crypto（crypto.getRandom
     try {
       for (let i = 0; i < 500; i++) {
         const r = CX.randomNums();
-        const rs = CX.randomNums('star');
+        const rs = CX.randomNums('zhi');
         if (!r || r.length !== 4) bad++;
         else for (let k = 0; k < 3; k++) if (r[k] < 1 || r[k] > 6) bad++;
         if (!rs || rs.length !== 4) bad++;
-        else for (let k = 0; k < 3; k++) if (rs[k] < 1 || rs[k] > 9) bad++;
+        else for (let k = 0; k < 3; k++) if (rs[k] < 1 || rs[k] > 12) bad++;
       }
     } catch (e) { threw = e.message; }
     eq(threw, '', 'J2b 降级路径不抛错');
-    eq(bad, 0, 'J2c 降级后照常出合法四数（六神 1–6 / 九星 1–9 / 末位 1–10）');
+    eq(bad, 0, 'J2c 降级后照常出合法四数（六神 1–6 / 地支 1–12 / 末位 1–10）');
     eq(CX.RNG.last(), 'pseudo', 'J2d last() 如实记下这次用的是 pseudo');
   } finally { restore(); }
   eq(CX.RNG.source(), 'crypto', 'J3 测完还原，恢复 crypto');
@@ -548,14 +560,14 @@ eq(CX.RNG.source(), 'crypto', 'J1 当前环境熵源＝crypto（crypto.getRandom
   eq([...hit10].sort((a, b) => a - b).join(''), '12345678910', 'J6 末位 1 与 10 都抽得到（含 10）');
 }
 {
-  let bad = 0; const hit9 = new Set();
+  let bad = 0; const hit12 = new Set();
   for (let i = 0; i < 20000; i++) {
-    const r = CX.randomNums('star');
-    for (let j = 0; j < 3; j++) { if (r[j] < 1 || r[j] > 9) bad++; hit9.add(r[j]); }
+    const r = CX.randomNums('zhi');
+    for (let j = 0; j < 3; j++) { if (r[j] < 1 || r[j] > 12) bad++; hit12.add(r[j]); }
     if (r[3] < 1 || r[3] > 10) bad++;
   }
-  eq(bad, 0, 'J7 九星随机：前三位恒 1–9、末位恒 1–10（20000 次）');
-  eq([...hit9].sort((a, b) => a - b).join(''), '123456789', 'J8 九星 9 个值全抽得到（天心/天柱/天任/天英可达）');
+  eq(bad, 0, 'J7 地支随机：前三位恒 1–12、末位恒 1–10（20000 次）');
+  eq([...hit12].sort((a, b) => a - b).join(''), '123456789101112', 'J8 地支 12 个值全抽得到（子…亥可达）');
 }
 eq(CX.randomNums('').length, 4, 'J9 randomNums("") 视为缺省模式');
 {
@@ -582,7 +594,7 @@ function distCheck(n, draws) {
   CHI[n] = r;
   return r;
 }
-for (const n of [6, 9, 10]) {
+for (const n of [6, 10, 12]) {
   const r = distCheck(n, 60000);
   ok(r.p > 0.001, `J11 域 1–${n}：χ²=${r.chi.toFixed(2)}，df=${n - 1}，p=${r.p.toFixed(4)} > 0.001`);
   ok(r.seen, `J11b 域 1–${n}：${n} 个值全部出现过`);
@@ -599,14 +611,14 @@ for (const n of [6, 9, 10]) {
   console.log(`      ${n} 域：χ²=${r.chi.toFixed(2)} p=${r.p.toFixed(4)} 比=${r.ratio.toFixed(4)}` +
               ` 频次=${r.cnt.join(',')}`);
 }
-/* 用 randomNums 本体再验一次（不是只验 u32in）：九星 300 次必须出现 ≥7 的星号 */
+/* 用 randomNums 本体再验一次（不是只验 u32in）：地支 300 次必须出现 ≥10 的支号 */
 {
   let maxV = 0;
   for (let i = 0; i < 300; i++) {
-    const r = CX.randomNums('star');
+    const r = CX.randomNums('zhi');
     maxV = Math.max(maxV, r[0], r[1], r[2]);
   }
-  ok(maxV >= 7, `J12 九星 300 次里出现过 ≥7 的星号（实测最大 ${maxV}）`);
+  ok(maxV >= 10, `J12 地支 300 次里出现过 ≥10 的支号（实测最大 ${maxV}）`);
 }
 
 /* J-d 不依赖 Math.random：把它打桩成抛错，crypto 路径必须照跑 */
@@ -618,7 +630,7 @@ for (const n of [6, 9, 10]) {
   try {
     for (let i = 0; i < 300; i++) {
       const r = CX.randomNums();
-      const rs = CX.randomNums('star');
+      const rs = CX.randomNums('zhi');
       if (r.length !== 4 || rs.length !== 4) okRun = false;
     }
   } catch (e) { threw = e.message; okRun = false; }
@@ -662,7 +674,8 @@ section('K 源码级不变量');
   ok(!/getElementById|querySelector/.test(src), 'K2b cx.js 不查节点');
   ok(/root\.CX\s*=\s*API/.test(src), 'K3 挂在 window.CX 上');
   ok(/module\.exports\s*=\s*API/.test(src), 'K4 node 下也导出（校验脚本能直接 require）');
-  ok(src.indexOf('Qimen') >= 0 || src.indexOf('qimen.js') >= 0, 'K5 九星表取自 qimen.js，不是另抄');
+  ok(!/Qimen|qimen\.js/.test(code), 'K5 地支表独立，不再依赖 qimen.js 的九星表');
+  ok(/var ZHI = \[/.test(src), 'K5b 地支表写在 cx.js 里（12 项顺序表）');
   ok(/kd\(n, k\)/.test(src), 'K6 归一函数 kd(n,k) 在位（两域共用一条式子）');
   ok(!/阳顺|阴逆|顺飞|逆飞/.test(code), 'K7 代码里没有「阳顺阴逆 / 顺飞逆飞」那套');
 }
@@ -693,18 +706,18 @@ try {
   }
   const w = dom.window;
   ok(!!w.CX, 'L1 window.CX 挂上了');
-  eq(w.CX.STAR.map(x => x.name).join(''), '天蓬天芮天冲天辅天禽天心天柱天任天英', 'L2 浏览器里的九星表');
+  eq(w.CX.ZHI.map(x => x.name).join(''), '子丑寅卯辰巳午未申酉戌亥', 'L2 浏览器里的地支表');
   eq(w.CX.castByNumbers(['1', '5', '2', '7']).three.map(t => t.name).join(' '), '大安 小吉 空亡',
      'L3 浏览器里起课（直接喂 input.value 的字符串）');
-  eq(w.CX.castByNumbers(['9', '4', '4', '4'], 'star').three.map(t => t.name).join(' '), '天英 天冲 天心',
-     'L4 浏览器里的九星起课');
+  eq(w.CX.castByNumbers(['9', '4', '4', '4'], 'zhi').three.map(t => t.name).join(' '), '申 亥 寅',
+     'L4 浏览器里的地支起课');
   eq(w.CX.numsFromChart({ y: 2026, m: 11, d: 13, h: 8, mi: 12 }).nums, [10, 5, 5, 9],
      'L5 浏览器里四数换算（用 window.Lunar，不靠 node require）');
   ok(w.RNG && w.CX.RNG === w.RNG, 'L6 浏览器里 CX.RNG 就是 window.RNG 本体（同一对象）');
   eq(w.RNG.source(), 'crypto', 'L7 浏览器里熵源是 crypto');
   {
-    const r = w.CX.randomNums('star');
-    ok(r.length === 4 && r.slice(0, 3).every(v => v >= 1 && v <= 9) && r[3] >= 1 && r[3] <= 10,
+    const r = w.CX.randomNums('zhi');
+    ok(r.length === 4 && r.slice(0, 3).every(v => v >= 1 && v <= 12) && r[3] >= 1 && r[3] <= 10,
        'L8 浏览器里 randomNums 走 rng.js 正常出数');
   }
 } catch (e) {
@@ -737,7 +750,7 @@ function distR(n, draws) {
   CHI2[n] = r;
   return r;
 }
-for (const n of [6, 9, 10]) {
+for (const n of [6, 10, 12]) {
   const r = distR(n, 60000);
   ok(r.p > 0.001, `M3 域 1–${n}：χ²=${r.chi.toFixed(2)}，df=${n - 1}，p=${r.p.toFixed(4)} > 0.001`);
   ok(r.seen && r.bad === 0, `M3b 域 1–${n}：${n} 个值全覆盖、零越界样本`);
@@ -957,9 +970,9 @@ section('N 五行色主题化（四主题 × 五色）');
 /* ---------------------------------------------------------------- 汇总 */
 if (curSec && stats[curSec]) console.log(`  └ ${stats[curSec].pass} 过 / ${stats[curSec].fail} 败`);
 console.log('\n分组：' + Object.keys(stats).map(k => `${k} ${stats[k].pass}/${stats[k].pass + stats[k].fail}`).join('  '));
-if (CHI2[6] && CHI2[9] && CHI2[10] && DBL && SHUF) {
+if (CHI2[6] && CHI2[10] && CHI2[12] && DBL && SHUF) {
   console.log('\nrng.js 实测（每项 60000 次）：');
-  for (const n of [6, 9, 10]) {
+  for (const n of [6, 10, 12]) {
     const r = CHI2[n];
     console.log(`  u32in(${String(n).padStart(2)})  χ²=${r.chi.toFixed(2).padStart(7)}  df=${n - 1}` +
                 `  p=${r.p.toFixed(4)}  最大/最小=${r.ratio.toFixed(4)}`);
@@ -968,9 +981,9 @@ if (CHI2[6] && CHI2[9] && CHI2[10] && DBL && SHUF) {
               `  p=${DBL.p.toFixed(4)}  最大/最小=${DBL.ratio.toFixed(4)}`);
   console.log(`  shuffle    最差 p=${SHUF.worstP.toFixed(4)}（36 格）  排列=${SHUF.perms}/720`);
 }
-if (CHI[6] && CHI[9] && CHI[10]) {
+if (CHI[6] && CHI[10] && CHI[12]) {
   console.log('\n随机无偏（crypto + 拒绝采样，各 60000 次）：');
-  for (const n of [6, 9, 10]) {
+  for (const n of [6, 10, 12]) {
     const r = CHI[n];
     console.log(`  ${String(n).padStart(2)} 域  χ²=${r.chi.toFixed(2).padStart(7)}  df=${n - 1}` +
                 `  p=${r.p.toFixed(4)}  最大/最小=${r.ratio.toFixed(4)}  最大偏差=${r.zmax.toFixed(2)}σ`);
